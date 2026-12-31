@@ -28,13 +28,26 @@ const marks = {
   Vein: bar('M9 10C12 26 22 28 29 40M55 10C52 26 42 28 35 40', 8) + drop(32, 51, 1.05)
 };
 const svg = (n, s) => `<svg viewBox="0 0 64 64" width="${s}" height="${s}" aria-hidden="true">${marks[n]}</svg>`;
-const head = (title, search, desc) => `<!DOCTYPE html>
+const SITE = 'https://blud.dev/', attr = s => s.replaceAll('"', '&quot;');
+const head = (title, search, desc, at = '') => `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title>
 <meta name="description" content="${desc}">
+<link rel="canonical" href="${SITE}${at}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Blud">
+<meta property="og:url" content="${SITE}${at}">
+<meta property="og:title" content="${attr(title)}">
+<meta property="og:description" content="${attr(desc)}">
+<meta property="og:image" content="${SITE}embed.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Find the leak before they do. Blud, attack testing for Solana programs.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@BludClient">
 <meta name="theme-color" content="#080304">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -13 20 24'%3E%3Cpath d='M0-10C2.500-5.500 6.500-2 6.500 3A6.500 6.500 0 0 1-6.500 3C-6.500-2-2.500-5.500 0-10Z' fill='%23e0192f'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -117,7 +130,7 @@ const nav = on => `<header>
   <nav class="top" aria-label="Pages">${[['play', 'Compiler'], ['network', 'Network'], ['explore', 'Explore'], ['docs', 'Docs']].map(([f, n]) => `<a href="${f}.html"${f === on ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>
   ${social}
 </header>`;
-const page = (file, title, search, desc, main, foot = '') => fs.writeFileSync(path.join(here, file + '.html'), `${head(title, search, desc).replace('href="style.css"', 'href="play.css"')}
+const page = (file, title, search, desc, main, foot = '') => fs.writeFileSync(path.join(here, file + '.html'), `${head(title, search, desc, file).replace('href="style.css"', 'href="play.css"')}
 <body class="${file}">
 ${nav(file)}
 ${main}
