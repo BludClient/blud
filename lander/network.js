@@ -57,7 +57,7 @@ $('activity').addEventListener('click', async e => { const { id, copy } = e.targ
 $('sort').addEventListener('click', e => { const v = e.target.dataset.v; if (!v) return; sort = v; for (const b of $('sort').children) b.setAttribute('aria-pressed', b === e.target); programs(); });
 /* ---------- keeping it live; pauses while the tab is hidden ---------- */
 function keep(k, every, draw, fail) { let first = true; (async function loop() { if (!paused && !document.hidden || first) try { draw(await get(k)); first = false; } catch (e) { if (first) fail(e); } setTimeout(loop, every); })(); }
-keep('network', 15000, n => { net = n; facts(); chart(); }, e => { $('live').textContent = e.message; });
+keep('network', 30000, n => { net = n; facts(); chart(); }, e => { $('live').textContent = e.message; });
 keep('blocks', 4000, blocks, e => { $('blocks').innerHTML = `<tr><td colspan="7">${esc(e.message)}</td></tr>`; });
 keep('nodes', 60000, n => { nodes = n; put('gossip', num(n.filter(x => x.gossip).length)); list(); if (net) facts(); }, e => { $('count').textContent = e.message; });
 keep('activity', 60000, activity, e => { $('acount').textContent = e.message; });
