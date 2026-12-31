@@ -4,6 +4,15 @@ import { CLUSTERS, FROM_PAGES, rpc, readProgram } from './solana.js';
 const env = globalThis.document ? {} : process.env;
 const URLS = { mainnet: env.RPC_MAINNET || (globalThis.document ? FROM_PAGES : CLUSTERS.mainnet), devnet: env.RPC_DEVNET || CLUSTERS.devnet, testnet: CLUSTERS.testnet };
 export const urlOf = c => { if (!Object.hasOwn(URLS, c)) throw new Error('Choose mainnet, devnet or testnet'); return URLS[c]; };
+// A Helius key is private, so it stays on the server and out of every error. Block downloads use the most
+// credits, so those try the free server first; everything else tries Helius first. Each backs up the other.
+const helius = c => env.HELIUS_KEY && c !== 'testnet' && `https://${c}.helius-rpc.com/?api-key=${encodeURIComponent(env.HELIUS_KEY.trim())}`;
+async function ask(c, method, params, ms) {
+  const free = urlOf(c), paid = helius(c); if (!paid) return rpc(free, method, params, ms);
+  const freeFirst = c === 'mainnet' && /^getBlocks?$/.test(method);
+  try { return await rpc(freeFirst ? free : paid, method, params, ms); }
+  catch (first) { try { return await rpc(freeFirst ? paid : free, method, params, ms); } catch (second) { console.error('Solana:', method, (freeFirst ? second : first).message.replaceAll(env.HELIUS_KEY.trim(), '…')); throw freeFirst ? first : second; } }
+}
 const held = new Map();
 async function cached(k, ms, get) { // old data beats an error for up to 10 more minutes
   const h = held.get(k), now = Date.now(); if (h && now - h.at < ms) return h.value; if (h?.busy) return h.busy;
@@ -11,9 +20,9 @@ async function cached(k, ms, get) { // old data beats an error for up to 10 more
   held.set(k, { ...h, at: h?.at ?? 0, busy }); if (held.size > 500) held.delete(held.keys().next().value); return busy;
 }
 const nap = ms => new Promise(r => setTimeout(r, ms));
-async function m(method, params, tries = 1) { for (;;) try { return await rpc(URLS.mainnet, method, params, 30000); } catch (e) { if (--tries < 1 || !/busy/.test(e.message)) throw e; await nap(3000); } }
+async function m(method, params, tries = 1) { for (;;) try { return await ask('mainnet', method, params, 30000); } catch (e) { if (--tries < 1 || !/busy/.test(e.message)) throw e; await nap(3000); } }
 const sol = n => Math.round(n / 1e9);
-export const program = (cluster, id) => cached(`p:${cluster}:${id}`, 5000, () => readProgram(urlOf(cluster), id));
+export const program = (cluster, id) => cached(`p:${cluster}:${id}`, 5000, () => (urlOf(cluster), readProgram((...a) => ask(cluster, ...a), id)));
 export const network = () => cached('net', 15000, async () => {
   const [epoch, samples, votes, version] = await Promise.all([m('getEpochInfo'), m('getRecentPerformanceSamples', [120]), voting(), m('getVersion')]), live = votes.current, stake = live.reduce((n, v) => n + v.activatedStake, 0), late = votes.delinquent.reduce((n, v) => n + v.activatedStake, 0);
   return { at: new Date().toISOString(), slot: epoch.absoluteSlot, height: epoch.blockHeight, transactions: epoch.transactionCount, version: version['solana-core'], epoch: { number: epoch.epoch, index: epoch.slotIndex, size: epoch.slotsInEpoch, done: epoch.slotIndex / epoch.slotsInEpoch, hoursLeft: (epoch.slotsInEpoch - epoch.slotIndex) / (samples.slice(0, 30).reduce((n, x) => n + x.numSlots, 0) / samples.slice(0, 30).reduce((n, x) => n + x.samplePeriodSecs, 0)) / 3600 }, validators: { voting: live.length, delinquent: votes.delinquent.length, stake: sol(stake), delinquentStake: sol(late) }, minutes: samples.reverse().map(s => ({ slot: s.slot, tps: Math.round(s.numTransactions / s.samplePeriodSecs), block: Math.round(s.numTransactions / s.numSlots), time: Math.round(s.samplePeriodSecs * 1000 / s.numSlots), slots: Math.round(s.numSlots * 60 / s.samplePeriodSecs) })) };

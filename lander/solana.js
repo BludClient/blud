@@ -26,7 +26,7 @@ export async function derive(seeds, program) { for (let bump = 255; bump >= 0; b
 
 /* What is deployed at an address. */
 export async function readProgram(url, id) {
-  id = address(id); const get = async a => (await rpc(url, 'getAccountInfo', [a, { encoding: 'base64', commitment: 'confirmed' }])).value;
+  id = address(id); const send = typeof url === 'function' ? url : (...a) => rpc(url, ...a), get = async a => (await send('getAccountInfo', [a, { encoding: 'base64', commitment: 'confirmed' }])).value;
   const a = await get(id); if (!a) throw new Error('Nothing exists at that address on this cluster'); if (!a.executable) throw new Error('That address isn’t a program');
   const d = unb64(a.data[0]);
   if (a.owner !== LOADER) return { id, loader: a.owner, authority: null, upgradeable: false, bytes: d };

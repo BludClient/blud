@@ -11,9 +11,9 @@ A Solana toolkit for programs written in a subset of Blood: browser compiler, at
     node server/server.mjs        # the whole site, at http://localhost:4180
     node lander/blud.mjs          # the command line
     node lander/make.mjs          # rebuild the HTML pages
-    node --test tests/engine.test.mjs tests/solana.test.mjs tests/money.test.mjs tests/client.test.mjs tests/server.test.mjs
+    node --test tests/engine.test.mjs tests/solana.test.mjs tests/money.test.mjs tests/client.test.mjs tests/server.test.mjs tests/key.test.mjs
 
-Needs Node 22 or later. Set `RPC_MAINNET` to your own Solana server before putting the site online: the public one is rate limited.
+Needs Node 22 or later. Set `HELIUS_KEY`, or `RPC_MAINNET` for another provider, before putting the site online: the public Solana server is rate limited.
 Compare the bytecode with a real Solana runtime: run `tests/solana.test.mjs` with `CASES=cases.json`, then `pip install solders` and `python tests/solana.py cases.json`. Do the same with `tests/money.test.mjs` and `tests/money.py` for SOL and token transfers.
 Compare the language with the official compiler: `BLOOD=path/to/blood node tests/official.mjs`. It needs Clang and LLD.
 
@@ -37,7 +37,7 @@ On Cloudflare, which is how blud.dev runs:
 
     npx wrangler deploy
 
-It uses a free public server for mainnet. When that server is busy, the live page asks Solana from the visitor's browser instead. To run a copy, first change `routes` in `wrangler.jsonc` to your own domain. Set your own with `npx wrangler secret put RPC_MAINNET`, after removing it from `vars` in `wrangler.jsonc`. Solana's devnet server refuses requests from Cloudflare, so set `RPC_DEVNET` too if AI agents should read devnet programs. Suggestions are kept in the Durable Object's `suggestions` table.
+It uses a free public server for mainnet. When that server is busy, the live page asks Solana from the visitor's browser instead. To run a copy, first change `routes` in `wrangler.jsonc` to your own domain. For steadier live data, add a [Helius](https://helius.dev) key with `npx wrangler secret put HELIUS_KEY`. It covers mainnet and devnet, stays on the server, and the free server becomes the backup. Without it, AI agents can't read devnet programs, because Solana's devnet server refuses requests from Cloudflare. Suggestions are kept in the Durable Object's `suggestions` table.
 
 Anywhere else:
 
