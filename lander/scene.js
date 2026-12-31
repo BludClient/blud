@@ -40,8 +40,9 @@ const open = dt => {
     const on = way < 0 ? i > 0 : i < end; for (const e of [swell[n], bead[n]]) e.style.visibility = on ? 'inherit' : 'hidden'; if (!on) return;
     runs.push(way < 0 ? [...line.slice(0, Math.floor(i) + 1), spot(i)] : [spot(i), ...line.slice(Math.ceil(i))]);
     // what was pushed aside gathers at the end, so the line is a little thicker there
-    const A = [], B = []; for (let k = 0; k <= 11; k++) { const j = i + way * k; if (j < 0 || j > end) break; const p = spot(j), u = spot(j - 0.6), v = spot(j + 0.6), dx = v[0] - u[0], dy = v[1] - u[1], l = Math.hypot(dx, dy) || 1, w = 0.25 + 0.05 * full * Math.exp(-((k / 4.6) ** 2)); A.push([p[0] - dy / l * w, p[1] + dx / l * w]); B.unshift([p[0] + dy / l * w, p[1] - dx / l * w]); }
-    swell[n].setAttribute('d', join([...A, ...B]) + 'Z'); const [x, y] = spot(i); bead[n].setAttribute('cx', x); bead[n].setAttribute('cy', y); bead[n].setAttribute('r', 0.25 + 0.05 * full);
+    const A = [], B = [], room = way < 0 ? i : end - i; // a short piece has less to gather
+    for (let k = 0; k <= 11; k++) { const j = i + way * k; if (j < 0 || j > end) break; const p = spot(j), u = spot(j - 0.6), v = spot(j + 0.6), dx = v[0] - u[0], dy = v[1] - u[1], l = Math.hypot(dx, dy) || 1, w = 0.25 + 0.05 * full * Math.exp(-((k / 4.6) ** 2)) * clamp((room - k) / 5); A.push([p[0] - dy / l * w, p[1] + dx / l * w]); B.unshift([p[0] + dy / l * w, p[1] - dx / l * w]); }
+    swell[n].setAttribute('d', join([...A, ...B]) + 'Z'); const [x, y] = spot(i); bead[n].setAttribute('cx', x); bead[n].setAttribute('cy', y); bead[n].setAttribute('r', 0.25 + 0.05 * full * clamp(room / 5));
   });
   if (shut) for (const e of [...swell, ...bead]) e.style.visibility = 'hidden';
   skin.setAttribute('d', runs.map(join).join('')); skin.style.visibility = shut ? 'hidden' : 'inherit'; for (const { e } of arms.slice(2)) e.style.visibility = shut ? 'inherit' : 'hidden';
