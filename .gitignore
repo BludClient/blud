@@ -1,0 +1,16 @@
+node_modules/
+build/
+data/
+hosted/
+cases.json
+__pycache__/
+.env*
+.claude/
+# wallets and program keys must never be committed
+demo-keys/
+*-program.json
+*keypair*.json
+wallet*.json
+payer.json
+id.json
+lander/names.html

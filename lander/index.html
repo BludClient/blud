@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blud droplet story</title>
+<meta name="description" content="Blud attacks your Solana program and shows you the shortest way to break it.">
+<meta name="theme-color" content="#080304">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -13 20 24'%3E%3Cpath d='M0-10C2.500-5.500 6.500-2 6.500 3A6.500 6.500 0 0 1-6.500 3C-6.500-2-2.500-5.500 0-10Z' fill='%23e0192f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&family=Spline+Sans+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="m" gradientUnits="userSpaceOnUse" x1="10" y1="4" x2="40" y2="62"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#b9adab"/><stop offset=".46" stop-color="#4d4244"/><stop offset=".54" stop-color="#f6efed"/><stop offset=".76" stop-color="#8f8283"/><stop offset="1" stop-color="#e6dcd9"/></linearGradient>
+<radialGradient id="b" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#ff6b78"/><stop offset=".28" stop-color="#dc1230"/><stop offset="1" stop-color="#6d0212"/></radialGradient></defs></svg>
+<a class="skip" href="#story">Skip to content</a>
+<canvas id="stage" aria-hidden="true"></canvas>
+<header>
+  <a class="logo" href="#top" aria-label="Blud, back to top"><svg viewBox="0 0 64 64" width="38" height="38" aria-hidden="true"><path d="M49.2 47.0L47.3 49.9L44.8 52.3L41.8 54.1L38.3 55.4L34.6 56.2L30.7 56.3L26.9 55.7L23.3 54.6L20.1 52.9L17.4 50.7L15.4 48.0L14.0 44.9L13.3 41.4L13.3 37.7L14.0 33.9L15.3 29.9L17.0 26.0L19.0 22.3L21.2 18.7L23.4 15.5L25.6 12.6L27.4 10.2L29.0 8.4L30.3 7.0L31.4 6.3L32.3 6.2L33.3 6.7L34.5 7.9L36.0 9.6L37.8 11.8L39.8 14.5L42.0 17.6L44.3 21.1L46.4 24.8L48.2 28.6L48.7 29.9" fill="none" stroke="url(#m)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="50.8" cy="39.0" r="4" fill="url(#b)"/></svg>Blud</a>
+  <nav class="top" aria-label="Pages"><a href="play.html">Compiler</a><a href="network.html">Network</a><a href="explore.html">Explore</a><a href="docs.html">Docs</a></nav>
+</header>
+<main id="story">
+  <section data-ch style="--h:140" id="top"><div class="pin"><div class="copy">
+    <h1>Find the leak before they do</h1>
+    <p>Write a Solana program in Blood, compile it in your browser and let Blud attack it. If a rule breaks, you see the shortest way it happened.</p>
+    <p><a class="btn" href="play.html">Open the compiler</a></p></div></div></section>
+  <section data-ch style="--h:150"><div class="pin"><div class="copy">
+    <h2>Say what must never happen</h2>
+    <p>You write one rule beside your program. Every transaction has to respect it, in any order.</p>
+    <pre><code>if before.locked {
+    assert after.balance >= before.balance
+}</code></pre></div></div></section>
+  <section data-ch style="--h:160" id="attack"><div class="pin"><div class="copy">
+    <h2>Then put it under pressure</h2>
+    <p>Blud makes up deposits, locks and withdrawals and tries them in random order, over and over.</p></div></div></section>
+  <section data-ch style="--h:170"><div class="pin"><div class="copy">
+    <h2>It finds the opening</h2>
+    <p>This program pays out without checking the lock. One missing check, and the money runs out through it.</p></div></div></section>
+  <section data-ch style="--h:260"><div class="pin"><div class="copy">
+    <h2>Three steps, nothing extra</h2>
+    <p>Every step that didn’t matter is dropped. What’s left is the shortest attack, ready to replay.</p>
+    <ol id="steps">
+      <li><code>deposit(1)</code><span>balance 1</span></li>
+      <li><code>lock()</code><span>balance 1</span></li>
+      <li><code>withdraw(1)</code><span>balance 0</span></li>
+    </ol></div></div></section>
+  <section data-ch style="--h:150"><div class="pin"><div class="copy">
+    <h2>Close it with one line</h2>
+    <pre><code>if v.locked { fail .Locked }</code></pre>
+    <p>Run the same attack again. This time nothing gets out.</p>
+    <p><a class="btn" href="play.html">Try it yourself</a></p></div></div></section>
+</main>
+<section class="after">
+  <div class="cols"><div>
+    <h2>Every line, down to the instruction</h2>
+    <p>Blud compiles to sBPF, the bytecode Solana runs. These 13 instructions are what lines 19 and 20 of the vault become. In the compiler, click any line to see its own.</p>
+    <pre><code>if v.balance &lt; n { fail .NotEnough }
+v.balance -= n</code></pre>
+  </div><pre class="dump" tabindex="0" aria-label="Bytecode for lines 19 and 20"><code><i>0128</i>  <u>79 60 00 00 00 00 00 00</u>  ldxdw r0, [r6 + 0]
+<i>0129</i>  <u>79 00 00 00 00 00 00 00</u>  ldxdw r0, [r0 + 0]
+<i>0130</i>  <u>79 a1 e8 ff 00 00 00 00</u>  ldxdw r1, [r10 - 24]
+<i>0131</i>  <u>3d 10 02 00 00 00 00 00</u>  jge r0, r1, L134
+<i>0132</i>  <u>b7 00 00 00 71 17 00 00</u>  mov64 r0, 0x1771
+<i>0133</i>  <u>95 00 00 00 00 00 00 00</u>  exit
+<i>0134</i>  <u>79 60 00 00 00 00 00 00</u>  ldxdw r0, [r6 + 0]
+<i>0135</i>  <u>79 00 00 00 00 00 00 00</u>  ldxdw r0, [r0 + 0]
+<i>0136</i>  <u>79 a1 e8 ff 00 00 00 00</u>  ldxdw r1, [r10 - 24]
+<i>0137</i>  <u>ad 10 0c 00 00 00 00 00</u>  jlt r0, r1, L150
+<i>0138</i>  <u>1f 10 00 00 00 00 00 00</u>  sub64 r0, r1
+<i>0139</i>  <u>79 65 00 00 00 00 00 00</u>  ldxdw r5, [r6 + 0]
+<i>0140</i>  <u>7b 05 00 00 00 00 00 00</u>  stxdw [r5 + 0], r0</code></pre></div>
+  <div class="scroll"><table><caption>Example programs, measured from the current compiler</caption><thead><tr><th>Program</th><th>What it does</th><th>Shortest attack</th><th>Instructions</th><th>File</th><th>State</th></tr></thead><tbody><tr><td><a href="play.html#vault">Vault</a></td><td>Pays out while it’s locked</td><td>3 steps</td><td>164</td><td>1,432 B</td><td>24 B</td></tr><tr><td><a href="play.html#wallet">Shared wallet</a></td><td>Never asks who is withdrawing</td><td>2 steps</td><td>194</td><td>1,672 B</td><td>48 B</td></tr><tr><td><a href="play.html#escrow">Escrow</a></td><td>Accepts a price that changed</td><td>2 steps</td><td>152</td><td>1,336 B</td><td>32 B</td></tr><tr><td><a href="play.html#pool">Token pool</a></td><td>Rounds in the trader’s favour</td><td>1 step</td><td>239</td><td>2,032 B</td><td>24 B</td></tr><tr><td><a href="play.html#curve">Bonding curve</a></td><td>Buys and sells along a price curve with a 1% fee</td><td>none found</td><td>292</td><td>2,456 B</td><td>32 B</td></tr><tr><td><a href="play.html#game">Tic-tac-toe</a></td><td>Lets a player take a used square</td><td>2 steps</td><td>173</td><td>1,504 B</td><td>88 B</td></tr><tr><td><a href="play.html#bank">Shared bank (real SOL)</a></td><td>Creates money when you send to yourself</td><td>3 steps</td><td>689</td><td>5,632 B</td><td>160 B</td></tr><tr><td><a href="play.html#allowance">Allowance (real tokens)</a></td><td>Never counts what was spent</td><td>4 steps</td><td>749</td><td>6,112 B</td><td>144 B</td></tr></tbody></table></div>
+  <div class="cols even"><div><h3>From a terminal</h3><p>No dependencies, just Node 22 or later. It exits with 1 when a rule breaks, so it fits in automated checks.</p><pre class="dump"><code>node lander/blud.mjs attack vault.blood --seconds 30
+node lander/blud.mjs build vault.blood --out build
+node lander/blud.mjs verify vault.blood --program ADDRESS</code></pre><p><a href="docs.html#commands">Command line guide</a></p></div>
+  <div><h3>From your AI agent</h3><p>An MCP server with ten tools: compile, attack, verify, read the network. It never signs anything or holds a key.</p><pre class="dump"><code>claude mcp add --transport http blud \
+  https://blud.dev/mcp</code></pre><p><a href="docs.html#agents">Set up an agent</a></p></div></div>
+</section>
+<footer>
+  <p>Blud is an independent project. It isn’t made or endorsed by Anomaly or the Solana Foundation. Passing its tests doesn’t mean a program is safe.</p>
+  <a href="https://blood-lang.org">About the Blood language</a>
+</footer>
+<script type="module" src="scene.js"></script>
+</body>
+</html>

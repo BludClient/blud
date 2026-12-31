@@ -1,0 +1,6 @@
+Package {
+    name: "bludvalidator"
+    version: "0.1.0"
+    entry: "bludvalidator.main.main"
+    caps: [.Net, .Fs, .Clock, .Random, .Stdio, .Env] // .Fs only because Blood closes sockets through it
+}

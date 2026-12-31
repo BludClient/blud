@@ -1,0 +1,9 @@
+*
+!lander
+!server
+**/*-program.json
+**/*keypair*.json
+**/wallet*.json
+**/demo-keys
+**/id.json
+**/payer.json

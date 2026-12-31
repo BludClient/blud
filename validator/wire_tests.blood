@@ -1,0 +1,85 @@
+namespace bludvalidator.wire
+
+fn key_of(n: u8) -> [u8; 32] { [n; 32] }
+
+fn poke(mut b: std.bytes.Bytes, at: u64, v: u8) {
+    let part = b.slice_mut(at, at + 1)
+    part[0] = v
+}
+
+fn answer_with(request: std.bytes.Bytes) -> std.bytes.Bytes {
+    // A request ends with our own signed entry, which starts at byte 65.
+    let out = std.bytes.Bytes.new()
+    out.push_u32_le(PULL_RESPONSE)
+    out.push_bytes(key_of(3))
+    out.push_u64_le(1)
+    out.push_bytes(request.view_range(65, request.len()))
+    out
+}
+
+test "addresses read the way Solana writes them" {
+    assert base58([0u8; 32]) == "11111111111111111111111111111111"
+    assert base58([6u8, 221, 246, 225, 215, 101, 161, 147, 217, 203, 225, 70, 206, 235, 121, 172, 28, 180, 133, 237, 95, 91, 55, 145, 58, 140, 245, 133, 126, 255, 0, 169]) == "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+}
+
+test "varints survive a round trip" {
+    for n in [0u64, 1, 127, 128, 300, 65535, 1798729524684] {
+        let b = std.bytes.Bytes.new()
+        push_varint(mut b, n)
+        let r = std.bytes.Reader.new(b)
+        assert read_varint(mut r) == .Some(n)
+        assert r.remaining() == 0
+    }
+}
+
+test "versions" {
+    assert version_text(4, 0, 3) == "4.0.3"
+    assert version_text(4, 2 | 2 << 14, 1) == "4.2.0-beta.1"
+}
+
+test "the handshake answer" {
+    assert hello_request().len() == 21
+    assert read_hello([0u8, 0, 0, 0, 0, 0, 0, 0, 203, 0, 113, 7, 1, 52, 18]) == .Some(Hello { ip: std.sys.Ipv4Addr.from_octets([203, 0, 113, 7]), shred: 4660 })
+    assert read_hello([0u8, 0, 0, 0, 0, 0, 0, 0, 203, 0, 113]).is_none()
+}
+
+test "a real ping is answered and a forged one isn't" {
+    let them = key_of(5)
+    let token = key_of(9)
+    let ping = std.bytes.Bytes.new()
+    ping.push_u32_le(PING)
+    ping.push_bytes(std.crypto.ed25519_public(them))
+    ping.push_bytes(token)
+    ping.push_bytes(std.crypto.ed25519_sign_bytes(them, token))
+    let pong = pong_for(ping, key_of(7)) ?? std.bytes.Bytes.new()
+    assert pong.len() == 132
+    assert signed_by(pong.view_range(4, 36), pong.view_range(36, 68), pong.view_range(68, 132))
+    poke(mut ping, 40, 1)
+    assert pong_for(ping, key_of(7)).is_none()
+}
+
+test "peers are read, and changed ones are refused" {
+    let good = answer_with(pull_request(key_of(7), 1798729524684, 4660, 3, 4))
+    if read_peers(good) is .Some(b) {
+        assert b.forged == 0 && b.peers.len() == 1 && !b.skipped
+        assert b.peers[0].key == base58(std.crypto.ed25519_public(key_of(7)))
+        assert b.peers[0].shred == 4660 && b.peers[0].version == "0.1.0" && b.peers[0].gossip.is_none()
+    } else { assert false }
+    let at = good.len() - 1 - 12 // inside the commit and feature numbers
+    poke(mut good, at, 77)
+    if read_peers(good) is .Some(b) { assert b.forged == 1 && b.peers.len() == 0 } else { assert false }
+}
+
+test "damaged packets never crash the reader" (seed: u64) {
+    let good = answer_with(pull_request(key_of(7), 1798729524684, 4660, 3, 4))
+    let r = seed * 7919 + 1
+    for _ in 0u64..100 {
+        r = r * 48271 % 2147483647
+        let bad = good.clone()
+        let at = r % bad.len()
+        poke(mut bad, at, (r / 1000 % 256).to_u8())
+        let _ = read_peers(bad.view_range(0, bad.len() - r / 7 % 3 * 20))
+        let _ = pong_for(bad, key_of(7))
+        let _ = read_hello(bad)
+    }
+}

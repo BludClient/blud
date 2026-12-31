@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blud network</title>
+<meta name="description" content="Live figures from Solana mainnet.">
+<meta name="theme-color" content="#080304">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -13 20 24'%3E%3Cpath d='M0-10C2.500-5.500 6.500-2 6.500 3A6.500 6.500 0 0 1-6.500 3C-6.500-2-2.500-5.500 0-10Z' fill='%23e0192f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&family=Spline+Sans+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="play.css">
+</head>
+<body class="network">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="m" gradientUnits="userSpaceOnUse" x1="10" y1="4" x2="40" y2="62"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#b9adab"/><stop offset=".46" stop-color="#4d4244"/><stop offset=".54" stop-color="#f6efed"/><stop offset=".76" stop-color="#8f8283"/><stop offset="1" stop-color="#e6dcd9"/></linearGradient>
+<radialGradient id="b" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#ff6b78"/><stop offset=".28" stop-color="#dc1230"/><stop offset="1" stop-color="#6d0212"/></radialGradient></defs></svg>
+<header>
+  <a class="logo" href="index.html" aria-label="Blud, home"><svg viewBox="0 0 64 64" width="34" height="34" aria-hidden="true"><path d="M49.2 47.0L47.3 49.9L44.8 52.3L41.8 54.1L38.3 55.4L34.6 56.2L30.7 56.3L26.9 55.7L23.3 54.6L20.1 52.9L17.4 50.7L15.4 48.0L14.0 44.9L13.3 41.4L13.3 37.7L14.0 33.9L15.3 29.9L17.0 26.0L19.0 22.3L21.2 18.7L23.4 15.5L25.6 12.6L27.4 10.2L29.0 8.4L30.3 7.0L31.4 6.3L32.3 6.2L33.3 6.7L34.5 7.9L36.0 9.6L37.8 11.8L39.8 14.5L42.0 17.6L44.3 21.1L46.4 24.8L48.2 28.6L48.7 29.9" fill="none" stroke="url(#m)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="50.8" cy="39.0" r="4" fill="url(#b)"/></svg>Blud</a>
+  <nav class="top" aria-label="Pages"><a href="play.html">Compiler</a><a href="network.html" aria-current="page">Network</a><a href="explore.html">Explore</a><a href="docs.html">Docs</a></nav>
+</header>
+<main>
+  <div class="title"><h1>Solana mainnet</h1><p id="live" role="status">Loading</p><button id="pause">Pause</button></div>
+  <dl class="strip"><div><dt>Slot</dt><dd id="slot">–</dd></div><div><dt>Block height</dt><dd id="height">–</dd></div><div><dt>Transactions per second</dt><dd id="tps">–</dd></div><div><dt>Transactions per block</dt><dd id="perblock">–</dd></div><div><dt>Slot time</dt><dd id="slottime">–</dd></div><div><dt>Nodes in gossip</dt><dd id="gossip">–</dd></div></dl>
+  <div class="board"><figure><div class="opts"><div id="metric"><button data-v="tps" aria-pressed="true">Per second</button><button data-v="block" aria-pressed="false">Per block</button><button data-v="time" aria-pressed="false">Slot time</button></div><div id="span"><button data-v="30" aria-pressed="false">30 min</button><button data-v="60" aria-pressed="true">60 min</button><button data-v="120" aria-pressed="false">2 hours</button></div></div><div id="chart" tabindex="0" role="img" aria-label="Chart by minute. Use the arrow keys to read each minute"></div><p id="read" role="status"></p></figure><section class="side2"><h2>Epoch</h2><div id="epoch"></div></section></div>
+  <section><h2>Recent blocks</h2><p class="lead">A sample, about one every two seconds. Fees are what the leader earned, in SOL.</p><div class="scroll"><table><thead><tr><th>Slot</th><th>Height</th><th>Blockhash</th><th>Transactions</th><th>Leader</th><th>Fees</th><th>Age</th></tr></thead><tbody id="blocks"></tbody></table></div></section>
+  <section class="two"><div><h2>Clients</h2><p class="lead">Choose one to filter the nodes below.</p><div class="bars" id="clients"></div></div><div><h2>Versions</h2><p class="lead">The ten most common.</p><div class="bars" id="versions"></div></div></section>
+  <section><h2>Nodes</h2><div class="find"><label for="q" class="sr">Search nodes</label><input id="q" type="search" placeholder="Address, client or version" autocomplete="off" spellcheck="false"><button id="clear" hidden>Clear filters</button><p id="count" role="status"></p></div><div class="scroll"><table><thead><tr><th>Node</th><th>Stake</th><th>Status</th><th>Client</th><th>Version</th></tr></thead><tbody id="nodes"></tbody></table></div><button id="more" hidden>Show 50 more</button></section>
+  <section><h2>Busiest programs</h2><p class="lead" id="actnote">Reading four whole blocks. This takes about ten seconds.</p><div class="scroll"><table><thead><tr><th>Program</th><th>Calls</th><th>Compute units</th><th>Share</th></tr></thead><tbody id="activity"></tbody></table></div></section>
+  <dialog id="detail" aria-labelledby="dname"></dialog>
+</main>
+<footer><p>Figures come from a public Solana server and show that one server’s view. Blud doesn’t run a validator.</p></footer>
+<script type="module" src="network.js"></script>
+</body>
+</html>

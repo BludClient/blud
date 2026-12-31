@@ -1,0 +1,7 @@
+[
+{"id":"blood","name":"Blood","kind":"Language","url":"https://blood-lang.org","source":"https://github.com/anomalyco/blood","about":"The language itself, made by Anomaly. Pre-release and changing quickly."},
+{"id":"blood-solana-framework","name":"blood-solana (GausPeerzade)","kind":"Framework","url":"https://github.com/GausPeerzade/blood-solana","source":"https://github.com/GausPeerzade/blood-solana","about":"A framework for Solana programs in Blood, in the style of Anchor."},
+{"id":"blood-client-tools","name":"Blood Client (chaincooks)","kind":"Compiler and tools","url":"https://www.bloodclient.tech","source":"https://github.com/chaincooks/blood-client","about":"Compiles, fuzzes and verifies Solana programs written in Blood."},
+{"id":"blood-client-node","name":"Blood Client (blood-client)","kind":"Solana client","url":"https://bloodclient.app","source":"https://github.com/blood-client/blood-client","about":"A Solana client written in Blood that reads blocks without an RPC server."},
+{"id":"blood-solana-library","name":"blood-solana (emberet)","kind":"Library","url":"https://github.com/emberet/blood-solana","source":"https://github.com/emberet/blood-solana","about":"Addresses, transactions, token accounts and RPC for Blood. Experimental and unaudited."}
+]

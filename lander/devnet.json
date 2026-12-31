@@ -1,0 +1,156 @@
+{
+ "cluster": "mainnet",
+ "at": "2026-12-31T16:41:03.472Z",
+ "programs": [
+  {
+   "id": "game",
+   "name": "Tic-tac-toe",
+   "program": "AGXiFebVAFnC1EJt7RFHZ5z3FsyNeG2aSeZb3vAGLipu",
+   "state": "4cnFjeaNH2crGp4PD6q7JYw6tCUczYaZSoTjvLicc6gR",
+   "sha256": "4a59cdc5bf327f7eeb56d7281e83ac2997cb00e7cccbefc9926bc3cfec84eb3b",
+   "bytes": 1592,
+   "steps": [
+    {
+     "who": "Alice",
+     "action": "start()",
+     "result": "went through",
+     "id": "52qToXRDAT5E3bXXgrKmT16Aj7j5KekEjYjsk24A42ZisXQTjRL9YpbF48giwD5MCzNgjfUy1fAG3rie5AiuxdQ9"
+    },
+    {
+     "who": "Alice",
+     "action": ".Play(4)",
+     "result": "went through",
+     "id": "sqaHr1bF5HFqp9Dnpz34DjkeZAGhBm4owdPXahqyXuvG79HkZbnBGaZa47Uvye2nD3FX1NBrnVwh5RJX9PutFmY"
+    },
+    {
+     "who": "Bob",
+     "action": ".Play(0)",
+     "result": "went through",
+     "id": "4337pf44Gjuug5yM22cFRNsNY9p2UN5q21hoPES5ELw3HoXRJTNGwE3fg24nCWD1vjmG37UNmbqptJeYVSja3xZn"
+    },
+    {
+     "who": "Bob",
+     "action": ".Play(4)",
+     "result": "refused: Taken"
+    },
+    {
+     "who": "Alice",
+     "action": ".Play(9)",
+     "result": "refused: Outside"
+    }
+   ]
+  },
+  {
+   "id": "bank",
+   "name": "Shared bank (real SOL)",
+   "program": "68LNhUAmrMHiVLdTrJk199djFTkGgnMLF2CHh2ZGZdr2",
+   "state": "FHuar9bttU4qSKGeKoTqLHScZTREPtWagG7RwYTyDW2c",
+   "sha256": "cae15a4305bc0290c7d426cddbaa110dcabc363a6c815a2c77ecda4350342ae3",
+   "bytes": 5672,
+   "steps": [
+    {
+     "who": "Alice",
+     "action": "start()",
+     "result": "went through",
+     "id": "53s8QZA2ehq7NCa6VYs8vyNUQFXjxRkqrz6Nx2D2Ux39pddSTSMcQr7wjSZrSM8yQ2SLwQXXN9dHQSgcMM5XUyj8"
+    },
+    {
+     "who": "Alice",
+     "action": ".Join",
+     "result": "went through",
+     "id": "kTiSpCXLhNxj7mEWZEYMUGEfoDReomgnRMtxAzvRPC6oV75ejVtK9vMf2R3ZirYtPLoQ5d9RhK5uoA337r1yxBj"
+    },
+    {
+     "who": "Bob",
+     "action": ".Join",
+     "result": "went through",
+     "id": "DoMQ79oLou5TBnXtSwv3bpRVW4Luyw1cmhFowRHwXYzK3n9dr4G5ySYGBAWSJNaZBNGLZdH5QeGvpKdk94KLvmd"
+    },
+    {
+     "who": "Alice",
+     "action": ".Deposit(3000000)",
+     "result": "went through, took in 3000000 lamports",
+     "id": "4zyCnYcu1z6iFmyKPsoHKJ8kEbMDeeTNwigvodw54bTqtAr5mY3S3rv1jEcv9xUdKdQwZ7nXc5Su2W2BjrZWyYkY"
+    },
+    {
+     "who": "Alice",
+     "action": ".Send { to: 1, amount: 1000000 }",
+     "result": "went through",
+     "id": "3UXkbJcZstREisFsxh7iKdp3pRXTHMpkerVr92pWmKDGgTCpsNyp2JazsYWDVxmyYt8L8PF24EQXrKkfqfwaW2PD"
+    },
+    {
+     "who": "Alice",
+     "action": ".Send { to: 0, amount: 1000000 }",
+     "result": "refused: Same"
+    },
+    {
+     "who": "Bob",
+     "action": ".Withdraw(1000001)",
+     "result": "refused: NotEnough"
+    },
+    {
+     "who": "Bob",
+     "action": ".Withdraw(1000000)",
+     "result": "went through, paid out 1000000 lamports",
+     "id": "2ANFxT3yPHZxkDJTtuWbQA8EAwq2Ez1ruStGww6e7SY5Fa14HEFPSgM9pEsGSPcJgR7NuyqhfhHqmfvGJZhF55eL"
+    },
+    {
+     "who": "Alice",
+     "action": ".Withdraw(2000000)",
+     "result": "went through, paid out 2000000 lamports",
+     "id": "2uZ2nErbEvJnfxY19UwpWYLvYA9DdpTNgT6dWEyKBb4e1trAp8jXCcJ7ihkfRuByp3H21vQnoSi27UDPVcBw1rN2"
+    }
+   ]
+  },
+  {
+   "id": "allowance",
+   "name": "Allowance (real tokens)",
+   "program": "F8z9uLN1bmaVYWxQ9DTc3ospkTaim38C3NxsPPdqMr1P",
+   "state": "2QwtTMzeLKaGYSRiEg19V9gZQA6bo97MeJ2MNKStZfdb",
+   "sha256": "586c8c5854b1a1d2d39dc544ff4bc879cc610dc00288fb4231c8322b0410289f",
+   "bytes": 6168,
+   "steps": [
+    {
+     "who": "Alice",
+     "action": "start()",
+     "result": "went through",
+     "id": "2hWz96vrmfDa6fp1BFZC1nd3WtgM7Rqt6UKCqU98EBeC65v5FebYFoHteG9CYepQPssj4i5UGwwZABGtEkWroSNc"
+    },
+    {
+     "who": "Alice",
+     "action": ".Fill(500)",
+     "result": "went through, took in 500 tokens",
+     "id": "4vEfN94dqtWU6c7sgiqP4RVrsjYg58VT3u6VeeVsbfvF7PwVmFTHEU1buSbduFzLZDMZZ6JapMmWHmFiq25uVCmc"
+    },
+    {
+     "who": "Alice",
+     "action": ".Grant { to: Bob, amount: 100 }",
+     "result": "went through",
+     "id": "2pBjA2UKE8yXWsLzS5yRyRmDg7L5phRTakENeyCbBPEhG6snsPeZWPewq8zP1YtczrgJtMup9thZ7qKNp62C143W"
+    },
+    {
+     "who": "Bob",
+     "action": ".Spend(60)",
+     "result": "went through, paid out 60 tokens",
+     "id": "4qoHLGnsGWUbeQ4hsumJ8LcTywx9hAb8ymSuGoyqcxXRfF3rsUSzArWyzLLXDKdg6NMKZhtLtq88oCL39KZEr9c7"
+    },
+    {
+     "who": "Bob",
+     "action": ".Spend(60)",
+     "result": "refused: TooMuch"
+    },
+    {
+     "who": "Bob",
+     "action": ".Grant { to: Bob, amount: 400 }",
+     "result": "refused: NotOwner"
+    },
+    {
+     "who": "Bob",
+     "action": ".Spend(40)",
+     "result": "went through, paid out 40 tokens",
+     "id": "gPKEkE51qZjEuMX3oVxSJpfbUEDJxYxBbALj9rib6EZ9M7Xg2ZhA1JLcLHnRo5jQx3GaxtihAK3ti9XxBaV7RL3"
+    }
+   ]
+  }
+ ]
+}

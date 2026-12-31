@@ -1,0 +1,247 @@
+namespace bludvalidator.wire
+
+// Solana's gossip messages, byte for byte. Everything here is pure: no sockets, clocks or randomness.
+// Fixed-size numbers are little-endian and lists start with an 8-byte length, unless a comment says otherwise.
+
+pub const PULL_REQUEST: u32 = 0
+pub const PULL_RESPONSE: u32 = 1
+pub const PING: u32 = 4
+pub const PONG: u32 = 5
+pub const LOWEST_SLOT: u32 = 2
+pub const NODE_INSTANCE: u32 = 8
+pub const SNAPSHOT_HASHES: u32 = 10
+pub const CONTACT_INFO: u32 = 11
+
+/// What an entrypoint says about us and its cluster.
+@derive(Copy, Eq, Show)
+pub struct Hello { ip: std.sys.Ipv4Addr, shred: u16 }
+
+/// A node other nodes told us about. Its signature has been checked.
+@derive(Eq, Show)
+pub struct Peer { key: str, wallclock: u64, shred: u16, version: str, client: u16, gossip: Option<str> }
+
+/// What one gossip packet held.
+pub struct Batch { peers: Vec<Peer>, forged: u64, skipped: bool }
+
+// The handshake: a 4-byte header, no ports to test, then a newline.
+pub fn hello_request() -> std.bytes.Bytes {
+    let out = std.bytes.Bytes.zeroed(20)
+    out.push_byte(10)
+    out
+}
+
+pub fn read_hello(data: [u8]) -> Option<Hello> {
+    let r = std.bytes.Reader.new(data)
+    r.skip(4)?
+    if r.u32_le()? != 0 { return .None }
+    let ip = std.sys.Ipv4Addr.from_bits(r.u32_be()?)
+    if r.u8()? != 1 { return .None }
+    .Some(Hello { ip, shred: r.u16_le()? })
+}
+
+// A number in 7-bit groups, lowest first. Lengths marked "short" use the same form.
+pub fn push_varint(mut out: std.bytes.Bytes, n: u64) {
+    let left = n
+    while left > 127 {
+        out.push_byte((left & 127 | 128).to_u8())
+        left = left >> 7
+    }
+    out.push_byte(left.to_u8())
+}
+
+pub fn read_varint(mut r: std.bytes.Reader) -> Option<u64> {
+    let n: u64 = 0
+    let shift: u64 = 0
+    while shift < 63 {
+        let b = r.u8()?.to_u64()
+        n = n | (b & 127) << shift
+        if b < 128 { return .Some(n) }
+        shift += 7
+    }
+    .None
+}
+
+const LETTERS: str = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+
+pub fn base58(data: [u8]) -> str {
+    let digits: Vec<u8> = []
+    for b in data {
+        let carry = b.to_u32()
+        let i: u64 = 0
+        while i < digits.len() || carry > 0 {
+            if i == digits.len() { digits.push(0) }
+            carry += digits[i].to_u32() * 256
+            digits[i] = (carry % 58).to_u8()
+            carry = carry / 58
+            i += 1
+        }
+    }
+    let out: str = ""
+    for b in data {
+        if b != 0 { break }
+        out.push("1")
+    }
+    let i = digits.len()
+    while i > 0 {
+        i -= 1
+        let at = digits[i].to_u64()
+        out.push(LETTERS[at..at + 1])
+    }
+    out
+}
+
+/// Answers a ping, which proves we really receive at our address. None if it isn't a ping or was forged.
+pub fn pong_for(data: [u8], seed: [u8; 32]) -> Option<std.bytes.Bytes> {
+    let r = std.bytes.Reader.new(data)
+    if r.u32_le()? != PING { return .None }
+    let from = r.take(32)?
+    let token = r.take(32)?
+    let signature = r.take(64)?
+    if !signed_by(from, token, signature) || r.remaining() != 0 { return .None }
+    let h = std.crypto.Sha256.new()
+    h.update(std.bytes.of_str("SOLANA_PING_PONG"))
+    h.update(token)
+    let hash = h.finish()
+    let out = std.bytes.Bytes.new()
+    out.push_u32_le(PONG)
+    out.push_bytes(std.crypto.ed25519_public(seed))
+    out.push_bytes(hash)
+    out.push_bytes(std.crypto.ed25519_sign_bytes(seed, hash))
+    .Some(out)
+}
+
+pub fn signed_by(key: [u8], message: [u8], signature: [u8]) -> bool {
+    let k: [u8; 32] = [0; 32]
+    if key.len() != 32 { return false }
+    for i in 0u64..32 { k[i] = key[i] }
+    std.crypto.ed25519_verify_bytes(k, message, signature) == .Valid
+}
+
+/// Asks for one of 2^bits slices of what a node knows. Our own entry lists no address, because we don't serve anyone.
+pub fn pull_request(seed: [u8; 32], wallclock_ms: u64, shred: u16, slice: u64, bits: u32) -> std.bytes.Bytes {
+    let own = std.bytes.Bytes.new()
+    own.push_u32_le(CONTACT_INFO)
+    own.push_bytes(std.crypto.ed25519_public(seed))
+    push_varint(mut own, wallclock_ms)
+    own.push_u64_le(wallclock_ms * 1000)
+    own.push_u16_le(shred)
+    push_varint(mut own, 0) // version 0.1.0
+    push_varint(mut own, 1)
+    push_varint(mut own, 0)
+    own.push_u32_le(0) // commit
+    own.push_u32_le(0) // feature set
+    push_varint(mut own, 1000) // a client number nobody else uses
+    own.push_bytes([0u8, 0, 0]) // no addresses, sockets or extensions
+    let out = std.bytes.Bytes.new()
+    out.push_u32_le(PULL_REQUEST)
+    // What we already have, as a Bloom filter: nothing.
+    out.push_u64_le(1)
+    out.push_u64_le(1)
+    out.push_byte(1)
+    out.push_u64_le(1)
+    out.push_u64_le(0)
+    out.push_u64_le(64)
+    out.push_u64_le(0)
+    out.push_u64_le(if bits == 0 { std.u64.MAX } else { slice << (64 - bits.to_u64()) | std.u64.MAX >> bits.to_u64() })
+    out.push_u32_le(bits)
+    out.push_bytes(std.crypto.ed25519_sign_bytes(seed, own))
+    out.push_bytes(own)
+    out
+}
+
+/// Reads the peers out of a pull response. Kinds of entry it doesn't know have no length, so it stops at the first one.
+pub fn read_peers(data: [u8]) -> Option<Batch> {
+    let r = std.bytes.Reader.new(data)
+    if r.u32_le()? != PULL_RESPONSE { return .None }
+    r.skip(32)?
+    let count = r.u64_le()?
+    let out = Batch { peers: [], forged: 0, skipped: false }
+    let i: u64 = 0
+    while i < count {
+        i += 1
+        let signature = r.take(64)?
+        let from = r.pos()
+        let kind = r.u32_le()?
+        if kind == CONTACT_INFO {
+            let (peer, key) = read_contact(mut r)?
+            if signed_by(key, data[from..r.pos()], signature) { out.peers.push(peer) } else { out.forged += 1 }
+        } else if skip_entry(mut r, kind).is_none() {
+            out.skipped = true
+            return .Some(out)
+        }
+    }
+    .Some(out)
+}
+
+fn skip_entry(mut r: std.bytes.Reader, kind: u32) -> Option<()> {
+    if kind == NODE_INSTANCE { return r.skip(56) }
+    if kind == SNAPSHOT_HASHES {
+        r.skip(72)?
+        let n = r.u64_le()?
+        if n > 100 { return .None }
+        return r.skip(n * 40 + 8)
+    }
+    if kind == LOWEST_SLOT {
+        r.skip(49)?
+        if r.u64_le()? != 0 || r.u64_le()? != 0 { return .None }
+        return r.skip(8)
+    }
+    .None
+}
+
+// The top two bits of the minor number mark a pre-release, whose number then sits in the patch.
+fn version_text(major: u64, minor: u64, patch: u64) -> str {
+    let small = minor & 16383
+    match minor >> 14 {
+        0 => "$major.$small.$patch"
+        1 => "$major.$small.0-rc.$patch"
+        2 => "$major.$small.0-beta.$patch"
+        _ => "$major.$small.0-alpha.$patch"
+    }
+}
+
+fn read_contact(mut r: std.bytes.Reader) -> Option<(Peer, Vec<u8>)> {
+    let key = r.take(32)?.to_vec()
+    let wallclock = read_varint(mut r)?
+    r.skip(8)?
+    let shred = r.u16_le()?
+    let major = read_varint(mut r)?
+    let minor = read_varint(mut r)?
+    let patch = read_varint(mut r)?
+    r.skip(8)?
+    let client = read_varint(mut r)?
+    let addresses: Vec<str> = []
+    let n = read_varint(mut r)?
+    let i: u64 = 0
+    while i < n {
+        i += 1
+        let family = r.u32_le()?
+        if family == 0 {
+            addresses.push(std.sys.Ipv4Addr.from_bits(r.u32_be()?).text())
+        } else if family == 1 {
+            r.skip(16)?
+            addresses.push("IPv6")
+        } else { return .None }
+    }
+    let sockets = read_varint(mut r)?
+    let gossip: Option<str> = .None
+    let port: u64 = 0
+    i = 0
+    while i < sockets { // each port is written as its distance from the one before
+        i += 1
+        let use = r.u8()?
+        let at = r.u8()?.to_u64()
+        port += read_varint(mut r)?
+        if use == 0 && at < addresses.len() { gossip = .Some("${addresses[at]}:$port") }
+    }
+    let extras = read_varint(mut r)?
+    i = 0
+    while i < extras {
+        i += 1
+        r.skip(1)?
+        let len = read_varint(mut r)?
+        r.skip(len)?
+    }
+    if client > 65535 { return .None }
+    .Some((Peer { key: base58(key), wallclock, shred, version: version_text(major, minor, patch), client: client.to_u16(), gossip }, key))
+}
