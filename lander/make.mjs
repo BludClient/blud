@@ -9,19 +9,17 @@ import { examples } from './examples.js';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const at = ([x, y]) => [(32 + x * 12.6).toFixed(1), (32 - y * 12.6).toFixed(1)];
 const clot = 'M' + outline(0.115).filter((_, i, a) => i % 3 === 0 || i === a.length - 1).map(p => at(p).join(' ')).join('L');
-const bead = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#b)"/>`;
-const drop = (x, y, s) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0-10C2.500-5.500 6.500-2 6.500 3A6.500 6.500 0 0 1-6.500 3C-6.500-2-2.500-5.500 0-10Z" fill="url(#b)"/>`;
-const bar = (d, w = 7) => `<path d="${d}" fill="none" stroke="url(#m)" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const ringPath = 'M' + outline(0.115).map(([x, y]) => `${x.toFixed(3)} ${(-y).toFixed(3)}`).join('L');
+const bead = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#e0192f"/>`;
+const drop = (x, y, s) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0-10C2.500-5.500 6.500-2 6.500 3A6.500 6.500 0 0 1-6.500 3C-6.500-2-2.500-5.500 0-10Z" fill="#e0192f"/>`;
+const bar = (d, w = 7) => `<path d="${d}" fill="none" stroke="#f5ebe8" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const marks = {
   Clot: bar(clot) + bead(...at(GAP), 4),
   Hemo: bar('M15 8V56M15 40C15 30 22 25 31 25S49 30 49 41V56', 8) + drop(32, 47, 1),
   Ichor: bar('M32 30V56M21 56H43', 8) + drop(32, 13, 1.15),
-  Rhesus: bar('M32 6C38 16 53 26 53 40A21 19 0 0 1 11 40C11 26 26 16 32 6Z', 6) + '<path d="M32 30V50M22 40H42" stroke="url(#b)" stroke-width="6.500" stroke-linecap="round"/>',
+  Rhesus: bar('M32 6C38 16 53 26 53 40A21 19 0 0 1 11 40C11 26 26 16 32 6Z', 6) + '<path d="M32 30V50M22 40H42" stroke="#e0192f" stroke-width="6.500" stroke-linecap="round"/>',
   Vein: bar('M9 10C12 26 22 28 29 40M55 10C52 26 42 28 35 40', 8) + drop(32, 51, 1.05)
 };
-const defs = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-<linearGradient id="m" gradientUnits="userSpaceOnUse" x1="10" y1="4" x2="40" y2="62"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#b9adab"/><stop offset=".46" stop-color="#4d4244"/><stop offset=".54" stop-color="#f6efed"/><stop offset=".76" stop-color="#8f8283"/><stop offset="1" stop-color="#e6dcd9"/></linearGradient>
-<radialGradient id="b" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#ff6b78"/><stop offset=".28" stop-color="#dc1230"/><stop offset="1" stop-color="#6d0212"/></radialGradient></defs></svg>`;
 const svg = (n, s) => `<svg viewBox="0 0 64 64" width="${s}" height="${s}" aria-hidden="true">${marks[n]}</svg>`;
 const head = (title, search, desc) => `<!DOCTYPE html>
 <html lang="en">
@@ -43,10 +41,10 @@ const table = examples.filter(x => x.id !== 'own').map(x => { const b = build(x.
 const vault = build(examples[0].source), excerpt = { source: examples[0].source.split('\n').slice(18, 20).map(l => l.trim()).join('\n'), rows: vault.rows.filter(r => r.line === 19 || r.line === 20).map(r => ({ ...r, hex: [...vault.text.subarray(r.i * 8, r.i * 8 + 8)].map(x => x.toString(16).padStart(2, '0')).join(' ') })) };
 const sec = (h, html, id = '') => `  <section data-ch style="--h:${h}"${id && ` id="${id}"`}><div class="pin"><div class="copy">${html}</div></div></section>`;
 
-fs.writeFileSync(path.join(here, 'index.html'), `${head('Blud droplet story', 'A dark, scroll-driven 3D landing page for Blud, a browser tool that attacks Solana programs written in Blood. Scrolling turns a polished metal logo with liquid blood inside it, lets three drops escape and pulls them back. Also known as scrollytelling or a 3D product lander.', 'Blud attacks your Solana program and shows you the shortest way to break it.')}
+fs.writeFileSync(path.join(here, 'index.html'), `${head('Blud: attack testing for Solana programs', 'A dark, scroll-driven landing page with flat 2D artwork for Blud, a browser tool that attacks Solana programs written in Blood. Scrolling lets three drops escape from a flat drop-shaped logo and pulls them back. Also known as scrollytelling or a product lander.', 'Blud attacks your Solana program and shows you the shortest way to break it.')}
 <body>
-${defs}
 <a class="skip" href="#story">Skip to content</a>
+<svg id="ring" viewBox="-3 -3 6 6" width="600" height="600" aria-hidden="true"><path d="${ringPath}" fill="none" stroke="#f5ebe8" stroke-width=".5" stroke-linecap="round" stroke-linejoin="round"/></svg>
 <canvas id="stage" aria-hidden="true"></canvas>
 <header>
   <a class="logo" href="#top" aria-label="Blud, back to top">${svg('Clot', 38)}Blud</a>
@@ -111,7 +109,6 @@ const nav = on => `<header>
 </header>`;
 const page = (file, title, search, desc, main, foot = '') => fs.writeFileSync(path.join(here, file + '.html'), `${head(title, search, desc).replace('href="style.css"', 'href="play.css"')}
 <body class="${file}">
-${defs}
 ${nav(file)}
 ${main}
 <footer><p>${foot || 'Blud is an independent project. It isn’t made or endorsed by Anomaly or the Solana Foundation.'}</p></footer>
@@ -119,7 +116,7 @@ ${main}
 </body>
 </html>
 `);
-page('play', 'Blud playground', 'A dark code playground that compiles a small Blood program to Solana bytecode in the browser and attacks it. A person edits the program, sees the shortest list of transactions that breaks its rule, then reads the assembly, downloads the program, verifies or deploys it on devnet and copies a TypeScript client. Also known as an online IDE, compiler explorer or fuzzer.', 'Compile a Blood program for Solana, attack it, verify it and deploy it to devnet.', `<main>
+page('play', 'Blud compiler', 'A dark code playground that compiles a small Blood program to Solana bytecode in the browser and attacks it. A person edits the program, sees the shortest list of transactions that breaks its rule, then reads the assembly, downloads the program, verifies or deploys it on devnet and copies a TypeScript client. Also known as an online IDE, compiler explorer or fuzzer.', 'Compile a Blood program for Solana, attack it, verify it and deploy it to devnet.', `<main>
   <section class="code" aria-label="Program">
     <div class="bar"><code id="fname"></code><label class="pick"><span class="sr">Program</span><select id="programs"></select></label><p id="blurb"></p><button id="reset" hidden>Undo my changes</button><label class="file">Open a file<input id="file" type="file" accept=".blood,.txt"></label></div>
     <div class="editor"><div><pre id="paint" aria-hidden="true"></pre><textarea id="source" aria-label="Program source. Press Escape, then Tab, to leave the editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea></div></div>
@@ -139,9 +136,12 @@ page('network', 'Blud network', 'A dark live dashboard of Solana mainnet: transa
   <dl class="strip">${[['Slot', 'slot'], ['Block height', 'height'], ['Transactions per second', 'tps'], ['Transactions per block', 'perblock'], ['Slot time', 'slottime'], ['Nodes in gossip', 'gossip']].map(([n, i]) => `<div><dt>${n}</dt><dd id="${i}">–</dd></div>`).join('')}</dl>
   <div class="board"><figure><div class="opts"><div id="metric"><button data-v="tps" aria-pressed="true">Per second</button><button data-v="block" aria-pressed="false">Per block</button><button data-v="time" aria-pressed="false">Slot time</button></div><div id="span"><button data-v="30" aria-pressed="false">30 min</button><button data-v="60" aria-pressed="true">60 min</button><button data-v="120" aria-pressed="false">2 hours</button></div></div><div id="chart" tabindex="0" role="img" aria-label="Chart by minute. Use the arrow keys to read each minute"></div><p id="read" role="status"></p></figure><section class="side2"><h2>Epoch</h2><div id="epoch"></div></section></div>
   <section><h2>Recent blocks</h2><p class="lead">A sample, about one every two seconds. Fees are what the leader earned, in SOL.</p><div class="scroll"><table><thead><tr><th>Slot</th><th>Height</th><th>Blockhash</th><th>Transactions</th><th>Leader</th><th>Fees</th><th>Age</th></tr></thead><tbody id="blocks"></tbody></table></div></section>
+  <section><h2>Program activity</h2><p class="lead">What the programs in the last four whole blocks did. Updates every minute.</p>
+    <dl class="strip four">${[['Blocks read', 'ablocks'], ['Transactions', 'atx'], ['Compute units', 'aunits'], ['Fees paid', 'afees']].map(([n, i]) => `<div><dt>${n}</dt><dd id="${i}">–</dd></div>`).join('')}</dl>
+    <div class="opts sorts"><span>Sort by</span><div id="sort" role="group" aria-label="Sort programs by">${[['units', 'Compute'], ['calls', 'Calls'], ['transactions', 'Transactions'], ['failed', 'Failed']].map(([v, n], i) => `<button data-v="${v}" aria-pressed="${!i}">${n}</button>`).join('')}</div></div>
+    <div class="scroll"><table><thead><tr><th>Program</th><th>Calls</th><th>Transactions</th><th>Failed</th><th>Compute units</th><th>Share of compute</th></tr></thead><tbody id="activity"></tbody></table></div><p class="lead" id="acount" role="status">Reading four whole blocks. This takes a few seconds.</p></section>
   <section class="two"><div><h2>Clients</h2><p class="lead">Choose one to filter the nodes below.</p><div class="bars" id="clients"></div></div><div><h2>Versions</h2><p class="lead">The ten most common.</p><div class="bars" id="versions"></div></div></section>
   <section><h2>Nodes</h2><div class="find"><label for="q" class="sr">Search nodes</label><input id="q" type="search" placeholder="Address, client or version" autocomplete="off" spellcheck="false"><button id="clear" hidden>Clear filters</button><p id="count" role="status"></p></div><div class="scroll"><table><thead><tr><th>Node</th><th>Stake</th><th>Status</th><th>Client</th><th>Version</th></tr></thead><tbody id="nodes"></tbody></table></div><button id="more" hidden>Show 50 more</button></section>
-  <section><h2>Busiest programs</h2><p class="lead" id="actnote">Reading four whole blocks. This takes about ten seconds.</p><div class="scroll"><table><thead><tr><th>Program</th><th>Calls</th><th>Compute units</th><th>Share</th></tr></thead><tbody id="activity"></tbody></table></div></section>
   <dialog id="detail" aria-labelledby="dname"></dialog>
 </main>`, 'Figures come from a public Solana server and show that one server’s view. Blud doesn’t run a validator.');
 page('explore', 'Blud explore', 'A dark directory of projects that use the Blood language on Solana, such as frameworks, libraries and clients. A person searches the list, opens a project or suggests one through a form. Also known as an ecosystem page or project index.', 'Projects that use Blood on Solana.', `<main class="read">
@@ -164,7 +164,6 @@ const why = {
 const names = Object.keys(why);
 fs.writeFileSync(path.join(here, 'names.html'), `${head('Name and logo options', 'A dark page comparing five name and logo ideas for a tool that tests Solana programs written in Blood: Clot, Hemo, Ichor, Rhesus and Vein. Each has a polished metal mark with a red drop and a one-line reason. Also known as a logo sheet or brand options.', 'Five names and metal logos to choose from.')}
 <body class="names">
-${defs}
 <main>
   <section class="lead"><div class="big">${svg('Clot', 420)}</div><div><h1>Clot</h1><p>${why.Clot}</p></div></section>
   <section class="rest">${names.slice(1).map(n => `<article>${svg(n, 150)}<h2>${n}</h2><p>${why[n]}</p></article>`).join('')}</section>

@@ -5,11 +5,11 @@ const env = globalThis.document ? {} : process.env;
 const URLS = { mainnet: env.RPC_MAINNET || (globalThis.document ? FROM_PAGES : CLUSTERS.mainnet), devnet: env.RPC_DEVNET || CLUSTERS.devnet, testnet: CLUSTERS.testnet };
 export const urlOf = c => { if (!Object.hasOwn(URLS, c)) throw new Error('Choose mainnet, devnet or testnet'); return URLS[c]; };
 // A Helius key is private, so it stays on the server and out of every error. Block downloads use the most
-// credits, so those try the free server first; everything else tries Helius first. Each backs up the other.
+// credits, so the steady stream of recent blocks tries the free server first; everything else tries Helius first.
 const helius = c => env.HELIUS_KEY && c !== 'testnet' && `https://${c}.helius-rpc.com/?api-key=${encodeURIComponent(env.HELIUS_KEY.trim())}`;
 async function ask(c, method, params, ms) {
   const free = urlOf(c), paid = helius(c); if (!paid) return rpc(free, method, params, ms);
-  const freeFirst = c === 'mainnet' && /^getBlocks?$/.test(method);
+  const freeFirst = c === 'mainnet' && method === 'getBlock' && params[1].transactionDetails !== 'full';
   try { return await rpc(freeFirst ? free : paid, method, params, ms); }
   catch (first) { try { return await rpc(freeFirst ? paid : free, method, params, ms); } catch (second) { console.error('Solana:', method, (freeFirst ? second : first).message.replaceAll(env.HELIUS_KEY.trim(), '…')); throw freeFirst ? first : second; } }
 }
@@ -36,24 +36,28 @@ const row = (id, v, n) => ({ id, vote: v?.votePubkey ?? null, stake: v ? sol(v.a
 export const validator = async q => { const r = (await nodes()).filter(n => n.id === q || n.vote === q || n.gossip === q); if (!r.length) throw new Error('No node with that address'); return r[0]; };
 // Public servers allow about one block download every two seconds, so blocks are sampled at that pace while someone is looking.
 let gate = Promise.resolve(); const PACE = Number(env.BLOCK_PACE_MS ?? 2000);
-const block = (slot, detail) => { const p = gate.then(() => m('getBlock', [slot, { commitment: 'confirmed', transactionDetails: detail, encoding: 'json', rewards: detail !== 'full', maxSupportedTransactionVersion: 1 }], 4)); gate = p.catch(() => {}).then(() => nap(PACE)); return p; };
+const block = (slot, detail) => { const get = tries => m('getBlock', [slot, { commitment: 'confirmed', transactionDetails: detail, encoding: 'json', rewards: detail !== 'full', maxSupportedTransactionVersion: 1 }], tries); if (detail === 'full' && env.HELIUS_KEY) return get(2); const p = gate.then(() => get(4)); // with a key, whole blocks needn't queue
+  gate = p.catch(() => {}).then(() => nap(PACE)); return p; };
 const recent = []; let watching = null, asked = 0, first;
 async function watch() {
   while (Date.now() - asked < 45000) { try { const slot = await m('getSlot', [{ commitment: 'confirmed' }]) - 1; if (recent[0]?.slot !== slot) { const b = await block(slot, 'signatures'), fee = b.rewards?.find(r => r.rewardType === 'Fee'); recent.unshift({ slot, height: b.blockHeight, time: b.blockTime, transactions: b.signatures.length, leader: fee?.pubkey ?? null, fees: fee ? fee.lamports / 1e9 : null, hash: b.blockhash }); recent.length = Math.min(recent.length, 12); first?.(); } } catch { await nap(1500); } }
   watching = null;
 }
 export async function blocks() { asked = Date.now(); if (!watching) { if (recent[0] && asked - recent[0].time * 1000 > 60000) recent.length = 0; watching = watch(); } if (!recent.length) await Promise.race([new Promise(r => { first = r; }), nap(15000)]); if (!recent.length) throw new Error('Solana took too long to answer'); return recent; }
-const NAMES = { ComputeBudget111111111111111111111111111111: 'Compute Budget', '11111111111111111111111111111111': 'System', Vote111111111111111111111111111111111111111: 'Vote', TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA: 'Token', TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb: 'Token-2022', ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL: 'Associated Token', JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4: 'Jupiter', '675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8': 'Raydium', '6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P': 'Pump.fun' };
-export const activity = () => cached('act', 120000, async () => {
-  const top = await m('getSlot', [{ commitment: 'confirmed' }]), slots = (await m('getBlocks', [top - 12, top - 1, { commitment: 'confirmed' }])).slice(-4), all = new Map(), read = []; let count = 0;
-  for (const slot of slots) { 
+const NAMES = { ComputeBudget111111111111111111111111111111: 'Compute Budget', '11111111111111111111111111111111': 'System', Vote111111111111111111111111111111111111111: 'Vote', TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA: 'Token', TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb: 'Token-2022', ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL: 'Associated Token', JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4: 'Jupiter', '675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8': 'Raydium', '6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P': 'Pump.fun', pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA: 'Pump.fun AMM', LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo: 'Meteora DLMM', cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG: 'Meteora DAMM v2', whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc: 'Orca Whirlpools', CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK: 'Raydium CLMM', CPMMoo8L3F4NbTegBCKVNunggL7H1ZpdTHKxQB5qKP1C: 'Raydium CPMM', PhoeNiXZ8ByJGLkxNfZRnkUfjvmuYqLR89jjFHGqdXY: 'Phoenix', MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr: 'Memo' };
+export const activity = () => cached('act', 60000, async () => {
+  const top = await m('getSlot', [{ commitment: 'confirmed' }]), slots = (await m('getBlocks', [top - 12, top - 1, { commitment: 'confirmed' }])).slice(-4), all = new Map(), read = []; let transactions = 0, failed = 0, units = 0, fees = 0;
+  const of = id => { let o = all.get(id); if (!o) all.set(id, o = { calls: 0, transactions: 0, failed: 0, units: 0 }); return o; };
+  for (const slot of slots) { // one at a time: a whole block is about 10 MB
     let b; try { b = await block(slot, 'full'); } catch (e) { if (read.length) break; throw e; } // a busy server still leaves the blocks already read
-    read.push(slot); count += b.transactions.length;
+    read.push(slot); transactions += b.transactions.length;
     for (const { transaction: t, meta } of b.transactions) {
-      const keys = [...t.message.accountKeys, ...meta.loadedAddresses?.writable ?? [], ...meta.loadedAddresses?.readonly ?? []]; for (const i of t.message.instructions) { const k = keys[i.programIdIndex], o = all.get(k) ?? { calls: 0, units: 0 }; o.calls++; all.set(k, o); }
-      let top = null; for (const l of meta.logMessages ?? []) { const s = /^Program (\w+) invoke \[1\]/.exec(l); if (s) top = s[1]; const c = /^Program (\w+) consumed (\d+) of/.exec(l); if (c) all.has(c[1]) && c[1] === top && (all.get(top).last = +c[2]); if (top && (l === `Program ${top} success` || l.startsWith(`Program ${top} failed`))) { const o = all.get(top); if (o?.last) { o.units += o.last; o.last = 0; } top = null; } }
+      failed += meta.err ? 1 : 0; units += meta.computeUnitsConsumed ?? 0; fees += meta.fee;
+      const keys = [...t.message.accountKeys, ...meta.loadedAddresses?.writable ?? [], ...meta.loadedAddresses?.readonly ?? []], used = new Set(); for (const i of t.message.instructions) { const k = keys[i.programIdIndex]; of(k).calls++; used.add(k); }
+      for (const k of used) { of(k).transactions++; if (meta.err) of(k).failed++; }
+      let top = null, last = 0; for (const l of meta.logMessages ?? []) { const s = /^Program (\w+) invoke \[1\]/.exec(l); if (s) { top = s[1]; last = 0; } if (!top) continue; const c = /^Program (\w+) consumed (\d+) of/.exec(l); if (c?.[1] === top) last = +c[2]; if (l === `Program ${top} success` || l.startsWith(`Program ${top} failed`)) { if (used.has(top)) of(top).units += last; top = null; } }
     }
   }
-  const units = [...all.values()].reduce((n, o) => n + o.units, 0);
-  return { slots: read, transactions: count, units, programs: [...all].map(([id, o]) => ({ id, name: NAMES[id] ?? null, calls: o.calls, units: o.units, share: units ? o.units / units : 0 })).sort((a, b) => b.units - a.units || b.calls - a.calls).slice(0, 25) };
+  const rows = [...all].map(([id, o]) => ({ id, name: NAMES[id] ?? null, ...o, share: units ? o.units / units : 0 })), by = k => [...rows].sort((a, b) => b[k] - a[k] || b.calls - a.calls).slice(0, 25);
+  return { at: new Date().toISOString(), slots: read, transactions, failed, units, fees: fees / 1e9, total: rows.length, programs: [...new Set(['units', 'calls', 'transactions', 'failed'].flatMap(by))].sort((a, b) => b.units - a.units || b.calls - a.calls) };
 });

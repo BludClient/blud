@@ -169,7 +169,7 @@ claude mcp add blud -- node server/mcp.mjs
 
 The server allows 30 compiles or attacks a minute per person, stops each after 20 seconds and accepts programs up to 256 KB.` },
 { id: 'network', title: 'Read the network page', body: `
-The figures come from a public Solana server, so they show one node’s view. Each point on the chart is one minute. The line between points is rounded, but never goes above or below them. Superminority is the fewest validators that together hold over a third of the stake, enough to stop the network. Recent blocks are a sample, about one every two seconds. Program activity covers up to four blocks in a row, less than two seconds of Solana, so one busy block can change the order.
+The figures come from a public Solana server, so they show one node’s view. Each point on the chart is one minute. The line between points is rounded, but never goes above or below them. Superminority is the fewest validators that together hold over a third of the stake, enough to stop the network. Recent blocks are a sample, about one every two seconds. Program activity covers up to four blocks in a row, less than two seconds of Solana, so one busy block can change the order. It counts programs a transaction calls directly. Compute includes whatever those programs call in turn.
 
 Blud doesn’t run a validator. The \`validator\` folder holds the first stage of one, written in Blood and built with the official compiler. It asks an entrypoint for your public address and the shred version, answers its ping, then reads the list of nodes from gossip and checks each signature. It doesn’t vote, store blocks or announce itself.` }
 ];

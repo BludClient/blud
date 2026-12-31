@@ -42,11 +42,23 @@ $('versions').addEventListener('click', e => { const b = e.target.closest('butto
 $('q').addEventListener('input', () => { shown = 50; list(); }); $('clear').addEventListener('click', () => { $('q').value = client = version = ''; list(); $('q').focus(); }); $('more').addEventListener('click', () => { shown += 50; list(); });
 $('nodes').addEventListener('click', e => { const n = nodes.find(x => x.id === e.target.dataset?.id); if (!n) return; $('detail').innerHTML = `<h2 id="dname">${esc(cut(n.id))}</h2><dl>${[['Identity', n.id], ['Vote account', n.vote], ['Status', n.status], ['Stake', n.stake ? num(n.stake) + ' SOL' : null], ['Commission', n.commission == null ? null : n.commission + '%'], ['Last vote', n.lastVote && 'Slot ' + num(n.lastVote)], ['Client', nameOf(n)], ['Version', n.version], ['Gossip address', n.gossip], ['Shred version', n.shred]].filter(([, v]) => v != null).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl><form method="dialog"><button class="btn">Close</button></form>`; $('detail').showModal(); });
 $('detail').addEventListener('click', e => { if (e.target === $('detail')) $('detail').close(); });
-const activity = a => { $('actnote').textContent = `${num(a.transactions)} transactions in ${a.slots.length === 1 ? "one block" : `${a.slots.length} blocks in a row`}, starting at slot ${num(a.slots[0])}. One busy block can change the order.`; $('activity').innerHTML = a.programs.map(p => `<tr><td>${addr(p.id).replace(/>[^<]*<\/a>$/, `>${esc(p.name ?? cut(p.id))}</a>`)}</td><td>${num(p.calls)}</td><td>${p.units ? num(p.units) : 'Not logged'}</td><td>${(p.share * 100).toFixed(1)}%</td></tr>`).join(''); };
+/* ---------- program activity ---------- */
+let act, sort = 'units', opened = ''; const short = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : num(n);
+function programs() {
+  if (!act) return; const top = [...act.programs].sort((a, b) => b[sort] - a[sort] || b.calls - a.calls).slice(0, 25), most = Math.max(...top.map(p => p.share)) || 1;
+  $('acount').textContent = `Top ${top.length} of ${num(act.total)} programs, read at ${act.at.slice(11, 19)} UTC. Built-in programs such as Vote may not log compute. One busy block can change the order.`;
+  $('activity').innerHTML = top.map(p => { const on = p.id === opened; return `<tr><td><button class="open" data-id="${esc(p.id)}" aria-expanded="${on}" title="${esc(p.id)}">${esc(p.name ?? cut(p.id))}</button></td><td>${num(p.calls)}</td><td>${num(p.transactions)}</td><td>${num(p.failed)}</td><td>${p.units ? short(p.units) : 'Not logged'}</td><td class="share"><i style="--w:${p.share / most}"></i>${(p.share * 100).toFixed(1)}%</td></tr>${on ? `<tr class="more"><td colspan="6"><code>${esc(p.id)}</code><button data-copy="${esc(p.id)}">Copy address</button><a href="https://solscan.io/account/${esc(p.id)}">Solscan</a><span>${p.units ? `<b>${num(p.units / p.calls)}</b> compute units per call` : 'No compute logged'}</span><span><b>${(p.failed / p.transactions * 100).toFixed(1)}%</b> of its transactions failed</span></td></tr>` : ''}`; }).join('');
+}
+const activity = a => {
+  act = a; const n = a.slots.length; for (const [id, v, sub] of [['ablocks', num(n), `Latest slot ${num(a.slots.at(-1))}`], ['atx', num(a.transactions), `${(a.failed / a.transactions * 100 || 0).toFixed(1)}% failed`], ['aunits', short(a.units), `${short(a.units / n)} per block`], ['afees', `${a.fees.toFixed(3)} SOL`, 'Base and priority fees']]) $(id).innerHTML = `${v}<small>${sub}</small>`;
+  programs();
+};
+$('activity').addEventListener('click', async e => { const { id, copy } = e.target.dataset; if (id) { opened = opened === id ? '' : id; programs(); $('activity').querySelector(`[data-id="${id}"]`)?.focus(); } if (copy) { try { await navigator.clipboard.writeText(copy); e.target.textContent = 'Copied'; } catch { e.target.textContent = 'Select it to copy'; } } });
+$('sort').addEventListener('click', e => { const v = e.target.dataset.v; if (!v) return; sort = v; for (const b of $('sort').children) b.setAttribute('aria-pressed', b === e.target); programs(); });
 /* ---------- keeping it live; pauses while the tab is hidden ---------- */
 function keep(k, every, draw, fail) { let first = true; (async function loop() { if (!paused && !document.hidden || first) try { draw(await get(k)); first = false; } catch (e) { if (first) fail(e); } setTimeout(loop, every); })(); }
 keep('network', 15000, n => { net = n; facts(); chart(); }, e => { $('live').textContent = e.message; });
 keep('blocks', 4000, blocks, e => { $('blocks').innerHTML = `<tr><td colspan="7">${esc(e.message)}</td></tr>`; });
 keep('nodes', 60000, n => { nodes = n; put('gossip', num(n.filter(x => x.gossip).length)); list(); if (net) facts(); }, e => { $('count').textContent = e.message; });
-keep('activity', 120000, activity, e => { $('actnote').textContent = e.message; });
+keep('activity', 60000, activity, e => { $('acount').textContent = e.message; });
 $('pause').addEventListener('click', () => { paused = !paused; $('pause').textContent = paused ? 'Resume' : 'Pause'; put('live', paused ? `Paused ${clock()}` : `Updated ${clock()}`); });

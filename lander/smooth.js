@@ -1,7 +1,7 @@
 // One soft scroll for the whole site: the page and every pane inside it.
 // It always runs: people with system animations off asked for the glide too, and it only moves when they scroll.
 // Touch screens keep their own momentum.
-const runs = new Map(), page = () => document.scrollingElement, SPEED = 7.2; // the same feel as the 3D page
+const runs = new Map(), page = () => document.scrollingElement, SPEED = 7.2; // the same feel as the home page
 let frame = 0, last = 0, held = null, heldAt = 0;
 const max = el => el.scrollHeight - el.clientHeight;
 const scrolls = el => el === page() ? max(el) > 1 : /auto|scroll/.test(getComputedStyle(el).overflowY) && max(el) > 1;
