@@ -10,7 +10,8 @@ const helius = c => env.HELIUS_KEY && c !== 'testnet' && `https://${c}.helius-rp
 let leaned = 0; // when Helius last had to stand in for the free server
 async function ask(c, method, params, ms) {
   const free = urlOf(c), paid = helius(c); if (!paid) return rpc(free, method, params, ms);
-  const freeFirst = c === 'mainnet' && (method === 'getSlot' || method === 'getBlock' && params[1].transactionDetails !== 'full');
+  // a first visitor shouldn't wait for a busy free server, and once it's busy it gets a minute's rest
+  const freeFirst = recent.length && Date.now() - leaned > 60000 && c === 'mainnet' && (method === 'getSlot' || method === 'getBlock' && params[1].transactionDetails !== 'full');
   try { return await rpc(freeFirst ? free : paid, method, params, ms); }
   catch (first) { if (freeFirst) leaned = Date.now(); try { return await rpc(freeFirst ? paid : free, method, params, ms); } catch (second) { console.error('Solana:', method, (freeFirst ? second : first).message.replaceAll(env.HELIUS_KEY.trim(), '…')); throw freeFirst ? first : second; } }
 }
@@ -41,7 +42,7 @@ const block = (slot, detail) => { const get = tries => m('getBlock', [slot, { co
   gate = p.catch(() => {}).then(() => nap(PACE)); return p; };
 const recent = []; let watching = null, asked = 0, first;
 async function watch() {
-  while (Date.now() - asked < 45000) { try { const slot = await m('getSlot', [{ commitment: 'confirmed' }]) - 1; if (recent[0]?.slot !== slot) { const b = await block(slot, 'signatures'), fee = b.rewards?.find(r => r.rewardType === 'Fee'); recent.unshift({ slot, height: b.blockHeight, time: b.blockTime, transactions: b.signatures.length, leader: fee?.pubkey ?? null, fees: fee ? fee.lamports / 1e9 : null, hash: b.blockhash }); recent.length = Math.min(recent.length, 12); first?.(); } if (Date.now() - leaned < 15000) await nap(6000); } catch { await nap(1500); } }
+  while (Date.now() - asked < 45000) { try { const slot = await m('getSlot', [{ commitment: 'confirmed' }]) - 1; if (recent[0]?.slot !== slot) { const b = await block(slot, 'signatures'), fee = b.rewards?.find(r => r.rewardType === 'Fee'); recent.unshift({ slot, height: b.blockHeight, time: b.blockTime, transactions: b.signatures.length, leader: fee?.pubkey ?? null, fees: fee ? fee.lamports / 1e9 : null, hash: b.blockhash }); recent.length = Math.min(recent.length, 12); first?.(); } else await nap(500); if (Date.now() - leaned < 60000) await nap(12000); } catch { await nap(1500); } }
   watching = null;
 }
 export async function blocks() { asked = Date.now(); if (!watching) { if (recent[0] && asked - recent[0].time * 1000 > 60000) recent.length = 0; watching = watch(); } if (!recent.length) await Promise.race([new Promise(r => { first = r; }), nap(15000)]); if (!recent.length) throw new Error('Solana took too long to answer'); return recent; }
