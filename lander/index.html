@@ -37,7 +37,8 @@
   <section data-ch style="--h:140" id="top"><div class="pin"><div class="copy">
     <h1>Find the leak before they do</h1>
     <p>Write a Solana program in Blood, compile it in your browser and let Blud attack it. If a rule breaks, you see the shortest way it happened.</p>
-    <p><a class="btn" href="play.html">Open the compiler</a></p></div></div></section>
+    <p><a class="btn" href="play.html">Open the compiler</a></p>
+    <div id="ca" class="none"><span>CA</span><code>Loading</code><button hidden aria-label="Copy the contract address">Copy</button><i class="sr" role="status"></i></div></div></div></section>
   <section data-ch style="--h:150"><div class="pin"><div class="copy">
     <h2>Say what must never happen</h2>
     <p>You write one rule beside your program. Every transaction has to respect it, in any order.</p>
@@ -96,5 +97,6 @@ node lander/blud.mjs verify vault.blood --program ADDRESS</code></pre><p><a href
   <a class="x" href="https://x.com/BludClient" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>@BludClient</a>
 </footer>
 <script type="module" src="scene.js"></script>
+<script type="module" src="ca.js"></script>
 </body>
 </html>

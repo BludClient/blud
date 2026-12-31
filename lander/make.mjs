@@ -48,7 +48,7 @@ const head = (title, search, desc, at = '') => `<!DOCTYPE html>
 <meta property="og:image:alt" content="Find the leak before they do. Blud, attack testing for Solana programs.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@BludClient">
-<meta name="theme-color" content="#080304">
+<meta name="theme-color" content="#080304">${at === 'admin' ? '\n<meta name="robots" content="noindex">' : ''}
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -13 20 24'%3E%3Cpath d='M0-10C2.500-5.500 6.500-2 6.500 3A6.500 6.500 0 0 1-6.500 3C-6.500-2-2.500-5.500 0-10Z' fill='%23e0192f'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -75,7 +75,8 @@ fs.writeFileSync(path.join(here, 'index.html'), `${head('Blud: attack testing fo
 ${sec(140, `
     <h1>Find the leak before they do</h1>
     <p>Write a Solana program in Blood, compile it in your browser and let Blud attack it. If a rule breaks, you see the shortest way it happened.</p>
-    <p><a class="btn" href="play.html">Open the compiler</a></p>`, 'top')}
+    <p><a class="btn" href="play.html">Open the compiler</a></p>
+    <div id="ca" class="none"><span>CA</span><code>Loading</code><button hidden aria-label="Copy the contract address">Copy</button><i class="sr" role="status"></i></div>`, 'top')}
 ${sec(150, `
     <h2>Say what must never happen</h2>
     <p>You write one rule beside your program. Every transaction has to respect it, in any order.</p>
@@ -121,6 +122,7 @@ node lander/blud.mjs verify vault.blood --program ADDRESS</code></pre><p><a href
   ${xLink('@BludClient')}
 </footer>
 <script type="module" src="scene.js"></script>
+<script type="module" src="ca.js"></script>
 </body>
 </html>
 `);
@@ -175,6 +177,11 @@ page('explore', 'Blud explore', 'A dark directory of projects that use the Blood
   <h2 id="submit">Suggest a project</h2><p class="lead">We read every suggestion before it’s listed.</p>
   <form id="form"><label for="name">Name</label><input id="name" maxlength="80" required autocomplete="off"><label for="url">Website or repository</label><input id="url" type="url" maxlength="300" placeholder="https://" pattern="https://.+" required autocomplete="off"><label for="about">What it does</label><textarea id="about" maxlength="400" rows="3" required></textarea><button class="btn">Send suggestion</button><p id="sent" role="status"></p></form>
 </main>`);
+page('admin', 'Blud admin', '', 'For the owner of this site.', `<main class="read admin"><h1>Admin</h1>
+  <div id="out"><p>Log in with the owner’s Jupiter wallet to change the contract address on the home page.</p><button class="btn" id="login">Log in with Jupiter</button></div>
+  <div id="in" hidden><p class="sub">Logged in as <code id="who"></code> <button id="leave">Log out</button></p><h2>Contract address</h2><p>On the site now: <code id="live"></code></p>
+    <form id="edit"><label for="value">New address</label><input id="value" autocomplete="off" autocapitalize="off" spellcheck="false" required><div class="acts"><button class="btn">Save</button><button type="button" id="down" hidden>Take it down</button></div></form><p class="fine">Jupiter asks you to sign a message for each change. It costs nothing and moves no money.</p></div>
+  <p id="said" role="status"></p></main>`);
 page('docs', 'Blud docs', 'The guide to Blud, a browser compiler and attack tool for Solana programs written in Blood. Covers writing a program, signers, supported language features, accounts, verifying, deploying to devnet, the command line and connecting an AI agent. Also known as documentation or a manual.', 'How to write, attack, verify and deploy a program with Blud.', `<main class="read docs"><nav id="toc" aria-label="On this page"></nav><article id="body"><h1>Docs</h1></article></main>`);
 
 const why = {

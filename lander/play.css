@@ -149,3 +149,4 @@ h2{font-size:clamp(30px,2.9vw,42px);letter-spacing:-.03em}.panel h2{font-size:26
 .social{display:flex;flex:none}.social a{display:grid;place-items:center;width:44px;height:44px;color:inherit;opacity:.82}.social a:hover{opacity:1}.social{margin:0 -12px 0 auto}
 @media(max-width:860px){.social{margin-left:0}}
 @media(max-width:460px){header .logo svg{width:28px;height:28px}.social a{width:32px}.social svg{width:18px;height:18px}header{gap:2px}.top a{padding:0 5px;font-size:14px}.social{margin-right:-6px}}
+main.read.admin{display:block;max-width:760px}.admin p{margin:16px 0}.admin h2{margin-top:36px}.admin code{font:400 15px var(--mono);overflow-wrap:anywhere;color:#ffd0b0}.admin #leave{margin-left:8px;color:var(--ink);text-decoration:underline;text-underline-offset:4px;min-height:32px}.admin input{font-family:var(--mono);font-size:15px}.admin .acts{display:flex;gap:12px;align-items:center}.admin form .btn{margin-top:0}

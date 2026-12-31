@@ -11,7 +11,7 @@ A Solana toolkit for programs written in a subset of Blood: browser compiler, at
     node server/server.mjs        # the whole site, at http://localhost:4180
     node lander/blud.mjs          # the command line
     node lander/make.mjs          # rebuild the HTML pages
-    node --test tests/engine.test.mjs tests/solana.test.mjs tests/money.test.mjs tests/client.test.mjs tests/server.test.mjs tests/key.test.mjs
+    node --test tests/engine.test.mjs tests/solana.test.mjs tests/money.test.mjs tests/client.test.mjs tests/server.test.mjs tests/key.test.mjs tests/ca.test.mjs
 
 Needs Node 22 or later. Set `HELIUS_KEY`, or `RPC_MAINNET` for another provider, before putting the site online: the public Solana server is rate limited.
 Compare the bytecode with a real Solana runtime: run `tests/solana.test.mjs` with `CASES=cases.json`, then `pip install solders` and `python tests/solana.py cases.json`. Do the same with `tests/money.test.mjs` and `tests/money.py` for SOL and token transfers.

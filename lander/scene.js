@@ -82,9 +82,10 @@ const lenis = new Lenis({ lerp: 0.12, wheelMultiplier: 1.6, anchors: { duration:
 keys(d => lenis.scrollTo(d === -Infinity ? 0 : d === Infinity ? lenis.limit : Math.max(0, Math.min(lenis.limit, lenis.targetScroll + d)), { lerp: 0.12 }));
 const parts = [...document.querySelectorAll('[data-ch]')], copies = parts.map(p => p.querySelector('.copy'));
 const steps = [...document.querySelectorAll('#steps li')];
-let W = 1, H = 1, phone = false, spans = [], ratio = min(devicePixelRatio, 2);
+let free = 999, W = 1, H = 1, phone = false, spans = [], ratio = min(devicePixelRatio, 2);
 const measure = () => {
   W = innerWidth; H = canvas.clientHeight || innerHeight; phone = W <= 760; canvas.width = Math.round(W * ratio); canvas.height = Math.round(H * ratio); gl?.viewport(0, 0, canvas.width, canvas.height);
+  { const p = copies[0].parentNode.getBoundingClientRect(), t = copies[0].getBoundingClientRect(); free = t.top - p.top; } // room above the first headline on a phone
   spans = parts.map(p => { const top = p.getBoundingClientRect().top + scrollY; return [top, top + p.offsetHeight - innerHeight]; });
 };
 //         x    zoom  turn
@@ -118,6 +119,7 @@ const pose = (y, t) => {
 
   view.s = H / 6.4 * (phone ? 0.62 : mix(0.74, 0.92, wide)) * k[1]; view.turn = k[2];
   view.x = W * (phone ? 0.5 : 0.5 + mix(0.17, 0.215, wide)) + k[0] * (phone ? 0.45 : 1) * view.s; view.y = H * (phone ? 0.33 : 0.5);
+  if (phone) { const top = 62, room = max(60, free - top - 14), first = 1 - ease(0.1, 0.7, c); if (room / 4.75 < view.s) { view.s = mix(view.s, room / 4.75, first); view.y = mix(view.y, top + room * 0.52, first); } }
   // the bar steps back while the three drops are on stage
   const away = ease(3.35, 3.95, c) * (1 - ease(4.1, 4.75, c)), size = view.s * (1 - away * 0.12);
   ring.style.transform = `translate(${view.x}px,${view.y}px) rotate(${-view.turn}rad) scale(${size / 100})`; ring.style.opacity = c < 4.02 ? 1 - ease(3.35, 3.95, c) : 1;
@@ -170,5 +172,5 @@ const leave = () => { mouse.on = 0; };
 addEventListener('pointermove', aim, { passive: true }); addEventListener('pointerdown', aim, { passive: true });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.pointerType !== 'mouse') leave(); });
 document.documentElement.addEventListener('pointerleave', leave);
-measure(); document.fonts?.ready.then(measure);
+measure(); document.fonts?.ready.then(measure); new ResizeObserver(measure).observe(copies[0]);
 requestAnimationFrame(frame);
