@@ -1,6 +1,8 @@
 // Live Solana data through an RPC server, cached so visitors share each request.
-import { CLUSTERS, rpc, readProgram } from '../lander/solana.js';
-const URLS = { mainnet: process.env.RPC_MAINNET || CLUSTERS.mainnet, devnet: process.env.RPC_DEVNET || CLUSTERS.devnet, testnet: CLUSTERS.testnet };
+// Pages can run this too, when the site's own server can't get through.
+import { CLUSTERS, FROM_PAGES, rpc, readProgram } from './solana.js';
+const env = globalThis.document ? {} : process.env;
+const URLS = { mainnet: env.RPC_MAINNET || (globalThis.document ? FROM_PAGES : CLUSTERS.mainnet), devnet: env.RPC_DEVNET || CLUSTERS.devnet, testnet: CLUSTERS.testnet };
 export const urlOf = c => { if (!Object.hasOwn(URLS, c)) throw new Error('Choose mainnet, devnet or testnet'); return URLS[c]; };
 const held = new Map();
 async function cached(k, ms, get) { // old data beats an error for up to 10 more minutes
@@ -24,7 +26,7 @@ export const nodes = () => cached('nodes', 60000, async () => {
 const row = (id, v, n) => ({ id, vote: v?.votePubkey ?? null, stake: v ? sol(v.activatedStake) : 0, commission: v?.commission ?? null, lastVote: v?.lastVote ?? null, status: v ? v.late ? 'Delinquent' : 'Voting' : 'Not voting', version: n?.version ?? null, client: n?.clientId ?? null, gossip: n?.gossip ?? null, shred: n?.shredVersion ?? null });
 export const validator = async q => { const r = (await nodes()).filter(n => n.id === q || n.vote === q || n.gossip === q); if (!r.length) throw new Error('No node with that address'); return r[0]; };
 // Public servers allow about one block download every two seconds, so blocks are sampled at that pace while someone is looking.
-let gate = Promise.resolve(); const PACE = Number(process.env.BLOCK_PACE_MS ?? 2000);
+let gate = Promise.resolve(); const PACE = Number(env.BLOCK_PACE_MS ?? 2000);
 const block = (slot, detail) => { const p = gate.then(() => m('getBlock', [slot, { commitment: 'confirmed', transactionDetails: detail, encoding: 'json', rewards: detail !== 'full', maxSupportedTransactionVersion: 1 }], 4)); gate = p.catch(() => {}).then(() => nap(PACE)); return p; };
 const recent = []; let watching = null, asked = 0, first;
 async function watch() {

@@ -1,5 +1,5 @@
 // Blud’s tools, prompts and resources for AI agents (Model Context Protocol), without anything that depends on where it runs.
-import { docs } from '../lander/guide.js'; import { examples } from '../lander/examples.js'; import { address } from '../lander/solana.js'; import { sha256 } from '../lander/codegen.js'; import * as chain from './chain.mjs';
+import { docs } from '../lander/guide.js'; import { examples } from '../lander/examples.js'; import { address } from '../lander/solana.js'; import { sha256 } from '../lander/codegen.js'; import * as chain from '../lander/chain.js';
 const S = (description, extra) => ({ type: 'string', description, ...extra });
 let job, index; export const setup = o => { ({ job, index } = o); }; // each host brings its own way to run jobs
 const source = S('The whole program, in Blood'), guard = { type: 'boolean', description: 'Also enforce check() on chain' }, cluster = S('Which cluster', { enum: ['devnet', 'mainnet', 'testnet'], default: 'devnet' });

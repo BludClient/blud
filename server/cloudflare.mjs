@@ -1,7 +1,7 @@
 // The whole of Blud on Cloudflare: pages come from static files, and this answers /api and /mcp.
 // One Durable Object holds the live Solana data, so visitors share each request just as they do on the Node server.
 import { DurableObject } from 'cloudflare:workers'; import index from '../lander/explore.json';
-import * as chain from './chain.mjs'; import { setup, handle } from './tools.mjs'; import { answer, check } from './work.mjs'; import { address, b64 } from '../lander/solana.js';
+import * as chain from '../lander/chain.js'; import { setup, handle } from './tools.mjs'; import { answer, check } from './work.mjs'; import { address, b64 } from '../lander/solana.js';
 const json = (status, data, extra) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'x-content-type-options': 'nosniff', 'cache-control': 'no-store', ...extra } }), nap = ms => new Promise(r => setTimeout(r, ms));
 const live = { network: chain.network, nodes: chain.nodes, blocks: chain.blocks, activity: chain.activity, async program(u) { const { bytes, ...p } = await chain.program(u.searchParams.get('cluster') ?? 'devnet', address(u.searchParams.get('id'))); return { ...p, elf: b64(bytes) }; } };
 // Cloudflare's clock stands still while code runs, so an attack goes in small batches with a pause to let it move.
@@ -32,7 +32,7 @@ export class Blud extends DurableObject {
 }
 export default {
   async fetch(q, env) {
-    const u = new URL(q.url); if (u.hostname.startsWith('www.')) { u.hostname = u.hostname.slice(4); return Response.redirect(u.href, 301); }
+    const u = new URL(q.url);
     if (u.pathname !== '/mcp' && !u.pathname.startsWith('/api/')) return env.ASSETS.fetch(q);
     try { return await env.BLUD.get(env.BLUD.idFromName('main')).fetch(q); } catch (e) { console.error(e); return json(500, { error: 'Something went wrong' }); }
   }

@@ -1,14 +1,14 @@
 // The compiler's other tabs: the built program, its client, verifying and deploying.
 import { build, sha256 } from './codegen.js'; import { glide } from './smooth.js'; import { makeClient } from './client.js';
-import { CLUSTERS, rpc, readProgram, compareBytes, deployPlan, address, unb64, b64 } from './solana.js';
+import { CLUSTERS, rpc, readProgram, compareBytes, deployPlan, address, unb64, b64, FROM_PAGES } from './solana.js';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), num = n => n.toLocaleString('en');
 const WEB3 = 'https://cdn.jsdelivr.net/npm/@solana/web3.js@1.98.4/lib/index.iife.min.js', HASH = 'sha384-I45YF+S0YGWIolUyTksLk9TNtTqaDgZg8e6T1OoBoJvvFmphqYNIPZw3Kl0TkZNN';
 const link = id => `<a href="https://explorer.solana.com/address/${id}?cluster=devnet">${id}</a>`;
-// The site's own server reads programs for us; without one, or when Solana turns it away, devnet can be asked directly.
+// The site's own server reads programs for us; without one, or when Solana turns it away, this page asks Solana itself.
 async function deployed(id, cluster) {
   let r; try { r = await fetch(`api/program?cluster=${cluster}&id=${encodeURIComponent(id)}`); } catch { r = null; }
-  if (r && /json/.test(r.headers.get('content-type') ?? '')) { const j = await r.json(); if (!j.error) return { ...j, bytes: unb64(j.elf) }; if (cluster === 'mainnet' || !/blocked|busy|too long/i.test(j.error)) throw new Error(j.error); }
-  if (cluster === 'mainnet') throw new Error('Mainnet can’t be read from this copy of Blud'); try { return await readProgram(CLUSTERS[cluster], id); } catch (e) { throw /fetch|network/i.test(e.message) ? new Error('This page can’t reach Solana. It needs the full site') : e; }
+  if (r && /json/.test(r.headers.get('content-type') ?? '')) { const j = await r.json(); if (!j.error) return { ...j, bytes: unb64(j.elf) }; if (!/blocked|busy|too long/i.test(j.error)) throw new Error(j.error); }
+  try { return await readProgram(cluster === 'mainnet' ? FROM_PAGES : CLUSTERS[cluster], id); } catch (e) { throw /fetch|network/i.test(e.message) ? new Error('This page can’t reach Solana. It needs the full site') : e; }
 }
 export function panels({ source, name, el, pick }) {
   let view = 'attack', guard = false, B, turn = 0, busy = false; const f = { id: '', cluster: 'devnet', upgrade: '' };

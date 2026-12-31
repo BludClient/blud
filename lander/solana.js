@@ -4,6 +4,7 @@ export function b58(bytes) { let n = 0n, s = ''; for (const b of bytes) n = n * 
 export function unb58(s) { let n = 0n; for (const c of s) { const i = ABC.indexOf(c); if (i < 0) throw new Error('That isn’t a Solana address'); n = n * 58n + BigInt(i); } const out = []; for (; n; n >>= 8n) out.unshift(Number(n & 255n)); for (const c of s) { if (c !== '1') break; out.unshift(0); } return new Uint8Array(out); }
 export function address(s) { s = String(s ?? '').trim(); if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s) || unb58(s).length !== 32) throw new Error('That isn’t a Solana address'); return s; }
 export const LOADER = 'BPFLoaderUpgradeab1e11111111111111111111111', SYSTEM = '11111111111111111111111111111111', RENT = 'SysvarRent111111111111111111111111111111111', CLOCK = 'SysvarC1ock11111111111111111111111111111111';
+export const FROM_PAGES = 'https://solana-rpc.publicnode.com'; // mainnet for web pages; Solana's own server refuses them
 export const CLUSTERS = { devnet: 'https://api.devnet.solana.com', testnet: 'https://api.testnet.solana.com', mainnet: 'https://api.mainnet-beta.solana.com', localnet: 'http://127.0.0.1:8899' };
 const cat = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length; } return o; };
 const num = (v, n) => { const o = new Uint8Array(n); v = BigInt(v); for (let i = 0; i < n; i++, v >>= 8n) o[i] = Number(v & 255n); return o; };

@@ -1,7 +1,7 @@
 // The whole of Blud on one port: pages, live data and the MCP server. Run: node server/server.mjs
 // Settings: PORT, HOST, RPC_MAINNET, RPC_DEVNET, and TRUST_PROXY=1 behind a proxy that sets X-Forwarded-For.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { promisify } from 'node:util';
-import { handle } from './mcp.mjs'; import * as chain from './chain.mjs'; import { address, b64 } from '../lander/solana.js';
+import { handle } from './mcp.mjs'; import * as chain from '../lander/chain.js'; import { address, b64 } from '../lander/solana.js';
 const root = path.resolve(import.meta.dirname, '../lander'), store = path.resolve(import.meta.dirname, '../data'), gzip = promisify(zlib.gzip), TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json' };
 const hits = new Map(), limit = (ip, kind, max) => { const k = kind + ip, now = Date.now(), h = hits.get(k); if (!h || now - h.at > 60000) { if (hits.size > 20000) hits.clear(); hits.set(k, { at: now, n: 1 }); return true; } return ++h.n <= max; };
 const body = (q, max) => new Promise((ok, no) => { const a = []; let n = 0; q.on('data', d => { n += d.length; if (n > max) { no(Object.assign(new Error('That is too big'), { status: 413 })); q.resume(); } else a.push(d); }).on('end', () => ok(Buffer.concat(a).toString('utf8'))).on('error', no); });

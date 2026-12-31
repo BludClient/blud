@@ -2,7 +2,13 @@ import { smooth } from './smooth.js';
 import { lineChart } from './chart.js';
 smooth();
 const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), num = n => n == null ? '–' : Math.round(n).toLocaleString('en'), cut = s => s.length > 14 ? `${s.slice(0, 5)}…${s.slice(-5)}` : s;
-const get = async k => { const r = await fetch('api/' + k), t = r.headers.get('content-type') ?? ''; if (!/json/.test(t)) throw new Error('Live figures need the full Blud site'); const j = await r.json(); if (j.error) throw new Error(j.error); return j; };
+// The site's server is asked first. If Solana turns it away, this page asks Solana itself from then on.
+let own; const gone = new AbortController(), direct = async k => (await own)[k]();
+async function get(k) {
+  if (own) return direct(k);
+  try { const r = await fetch('api/' + k, { signal: gone.signal }); if (!/json/.test(r.headers.get('content-type') ?? '')) throw new Error('No server'); const j = await r.json(); if (j.error) throw new Error(j.error); return j; }
+  catch { own ??= import('./chain.js'); gone.abort(); return direct(k); }
+}
 let net, nodes = [], metric = 'tps', span = 60, client = '', version = '', shown = 50, paused = false;
 /* ---------- chart ---------- */
 const METRICS = { tps: ['tx/s', m => m.tps], block: ['tx/block', m => m.block], time: ['ms', m => m.time] };

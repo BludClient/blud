@@ -37,7 +37,7 @@ On Cloudflare, which is how blud.dev runs:
 
     npx wrangler deploy
 
-It uses a free public server for mainnet. Set your own with `npx wrangler secret put RPC_MAINNET`, after removing it from `vars` in `wrangler.jsonc`. Solana's devnet server refuses requests from Cloudflare, so set `RPC_DEVNET` too if AI agents should read devnet programs. Suggestions are kept in the Durable Object's `suggestions` table.
+It uses a free public server for mainnet. When that server is busy, the live page asks Solana from the visitor's browser instead. To run a copy, first change `routes` in `wrangler.jsonc` to your own domain. Set your own with `npx wrangler secret put RPC_MAINNET`, after removing it from `vars` in `wrangler.jsonc`. Solana's devnet server refuses requests from Cloudflare, so set `RPC_DEVNET` too if AI agents should read devnet programs. Suggestions are kept in the Durable Object's `suggestions` table.
 
 Anywhere else:
 
