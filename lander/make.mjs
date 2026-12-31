@@ -9,7 +9,8 @@ import { examples } from './examples.js';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const at = ([x, y]) => [(32 + x * 12.6).toFixed(1), (32 - y * 12.6).toFixed(1)];
 const clot = 'M' + outline(0.115).filter((_, i, a) => i % 3 === 0 || i === a.length - 1).map(p => at(p).join(' ')).join('L');
-const ringPath = 'M' + outline(0.115).map(([x, y]) => `${x.toFixed(3)} ${(-y).toFixed(3)}`).join('L');
+// The same outline as two arms that start at the lowest point, so the page can run blood up both sides.
+const ringPoints = outline(0.115).map(([x, y]) => [x, -y]), ringLow = ringPoints.reduce((m, p, i) => p[1] > ringPoints[m][1] ? i : m, 0), ringArms = [ringPoints.slice(0, ringLow + 1).reverse(), ringPoints.slice(ringLow)].map(a => 'M' + a.map(p => p.map(v => v.toFixed(3)).join(' ')).join('L'));
 const bead = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#e0192f"/>`;
 const drop = (x, y, s) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0-10C2.500-5.500 6.500-2 6.500 3A6.500 6.500 0 0 1-6.500 3C-6.500-2-2.500-5.500 0-10Z" fill="#e0192f"/>`;
 const bar = (d, w = 7) => `<path d="${d}" fill="none" stroke="#f5ebe8" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -44,7 +45,7 @@ const sec = (h, html, id = '') => `  <section data-ch style="--h:${h}"${id && ` 
 fs.writeFileSync(path.join(here, 'index.html'), `${head('Blud: attack testing for Solana programs', 'A dark, scroll-driven landing page with flat 2D artwork for Blud, a browser tool that attacks Solana programs written in Blood. Scrolling lets three drops escape from a flat drop-shaped logo and pulls them back. Also known as scrollytelling or a product lander.', 'Blud attacks your Solana program and shows you the shortest way to break it.')}
 <body>
 <a class="skip" href="#story">Skip to content</a>
-<svg id="ring" viewBox="-3 -3 6 6" width="600" height="600" aria-hidden="true"><path d="${ringPath}" fill="none" stroke="#f5ebe8" stroke-width=".5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg id="ring" viewBox="-3 -3 6 6" width="600" height="600" aria-hidden="true"><g fill="none" stroke-width=".5" stroke-linecap="round" stroke-linejoin="round">${['#e0192f', '#f5ebe8'].map(c => ringArms.map(d => `<path d="${d}" stroke="${c}"/>`).join('')).join('')}</g></svg>
 <canvas id="stage" aria-hidden="true"></canvas>
 <header>
   <a class="logo" href="#top" aria-label="Blud, back to top">${svg('Clot', 38)}Blud</a>

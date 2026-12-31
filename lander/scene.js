@@ -10,6 +10,14 @@ const clamp = (x, a = 0, b = 1) => min(b, max(a, x));
 const ease = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * t * (t * (6 * t - 15) + 10); };
 const mix = (a, b, t) => a + (b - a) * t;
 
+/* ---------- the outline: blood runs up both sides and the white follows it ---------- */
+const arms = [...ring.querySelectorAll('path')].map(e => { const len = e.getTotalLength(); e.style.strokeDasharray = `${len} ${len + 1}`; return { e, len }; }), long = max(...arms.map(a => a.len));
+let born = 0, run = 0, drawn = -1;
+const flow = z => { // z: 0 is empty, 1 is the finished white outline
+  z = clamp(z); if (z === drawn) return; drawn = z;
+  arms.forEach(({ e, len }, i) => { const l = min(len, long * (i < 2 ? ease(0, 0.7, z) : ease(0.2, 1, z))); e.style.strokeDashoffset = len - l; e.style.visibility = l > 0.001 ? 'inherit' : 'hidden'; });
+};
+
 /* ---------- the liquid: one flat colour, so drops join and pull apart ---------- */
 const gl = canvas.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: true }), at = {};
 if (gl) {
@@ -84,7 +92,8 @@ const pose = (y, t) => {
   view.x = W * (phone ? 0.5 : 0.5 + mix(0.17, 0.215, wide)) + (k[0] * (phone ? 0.45 : 1) + mouse.a * 0.2) * view.s; view.y = H * (phone ? 0.33 : 0.5) - mouse.b * 0.16 * view.s;
   // the bar steps back while the three drops are on stage
   const away = ease(3.35, 3.95, c) * (1 - ease(4.1, 4.75, c)), size = view.s * (1 - away * 0.12);
-  ring.style.transform = `translate(${view.x}px,${view.y}px) rotate(${-view.turn}rad) scale(${size / 100})`; ring.style.opacity = 1 - away;
+  ring.style.transform = `translate(${view.x}px,${view.y}px) rotate(${-view.turn}rad) scale(${size / 100})`; ring.style.opacity = c < 4.02 ? 1 - ease(3.35, 3.95, c) : 1;
+  flow(c < 4.02 ? run : (c - 4.42) / 0.5); // once when the page opens, and again with the scroll when the drops come home
 
   // liquid
   const stir = ease(1.3, 2, c) * (1 - ease(2.7, 3.1, c)), leak = clamp(ease(2.55, 3, c) * 0.45 + ease(0, 1, q[3]) * 0.55), home = ease(4.08, 4.9, c);
@@ -121,12 +130,12 @@ const frame = now => {
   spring(dt);
   // with reduced motion nothing moves by itself; scrolling and the cursor are what stir the liquid
   const y = lenis.animatedScroll; time += still ? min(0.05, abs(y - lastY) / 260 + cur.stirred * dt) : dt; lastY = y;
-  pose(y, time); touch(dt);
+  run = born ? (now - born) / 1300 : 0; pose(y, time); touch(dt);
   if (gl) {
     gl.uniform3fv(at.drops, drops.flat()); gl.uniform3fv(at.body, body); gl.uniform2f(at.mid, view.x * ratio, (H - view.y) * ratio); gl.uniform2fv(at.cur, hand); gl.uniform1f(at.unit, view.s * ratio);
     for (const [k, v] of Object.entries({ turn: view.turn, tip, wob, time, ...cur })) gl.uniform1f(at[k], v); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
-  if (!shown) { shown = true; document.body.classList.add('on'); }
+  if (!shown) { shown = true; born = now + 150; document.body.classList.add('on'); }
 };
 addEventListener('resize', measure);
 const aim = e => { mouse.x = e.clientX / W * 2 - 1; mouse.y = 1 - e.clientY / H * 2; mouse.on = 1; };
