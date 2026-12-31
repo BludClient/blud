@@ -1,0 +1,12 @@
+{
+  // Cloudflare settings. Deploy with: npx wrangler deploy
+  "name": "blud",
+  "main": "server/cloudflare.mjs",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": { "RPC_MAINNET": "https://solana-rpc.publicnode.com" }, // Solana's own public server refuses Cloudflare
+  "assets": { "directory": "lander", "binding": "ASSETS", "run_worker_first": ["/api/*", "/mcp"] },
+  "durable_objects": { "bindings": [{ "name": "BLUD", "class_name": "Blud" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Blud"] }],
+  "observability": { "enabled": true }
+}

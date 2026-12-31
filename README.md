@@ -1,6 +1,10 @@
+![Blud](brand/blud-x-banner.png)
+
 # Blud
 
-[blud.dev](https://blud.dev)
+**[blud.dev](https://blud.dev)**
+
+![The home page](brand/screens/home.png)
 
 A Solana toolkit for programs written in a subset of Blood: browser compiler, attack tool, verification, devnet deploys, live network page and an MCP server for AI agents.
 
@@ -13,7 +17,29 @@ Needs Node 22 or later. Set `RPC_MAINNET` to your own Solana server before putti
 Compare the bytecode with a real Solana runtime: run `tests/solana.test.mjs` with `CASES=cases.json`, then `pip install solders` and `python tests/solana.py cases.json`. Do the same with `tests/money.test.mjs` and `tests/money.py` for SOL and token transfers.
 Compare the language with the official compiler: `BLOOD=path/to/blood node tests/official.mjs`. It needs Clang and LLD.
 
+## What it looks like
+
+**Attack a program.** Blud tries transactions until your rule breaks, then shows the shortest way it happened.
+
+![The compiler showing a vault broken in three steps](brand/screens/compiler.png)
+
+**Watch the network.** Live figures from Solana mainnet.
+
+![The live network page](brand/screens/network.png)
+
+**Proven on mainnet.** Three example programs, deployed and used for real. Every completed step links to its transaction.
+
+![Three example programs running on mainnet](brand/screens/mainnet.png)
+
 ## Put it online
+
+On Cloudflare, which is how blud.dev runs:
+
+    npx wrangler deploy
+
+It uses a free public server for mainnet. Set your own with `npx wrangler secret put RPC_MAINNET`, after removing it from `vars` in `wrangler.jsonc`. Solana's devnet server refuses requests from Cloudflare, so set `RPC_DEVNET` too if AI agents should read devnet programs. Suggestions are kept in the Durable Object's `suggestions` table.
+
+Anywhere else:
 
     docker build -t blud . && docker run -p 80:8080 -e TRUST_PROXY=1 -e RPC_MAINNET=https://your-server blud
 

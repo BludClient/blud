@@ -14,3 +14,4 @@ wallet*.json
 payer.json
 id.json
 lander/names.html
+.wrangler/
