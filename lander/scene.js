@@ -14,38 +14,37 @@ const mix = (a, b, t) => a + (b - a) * t;
 const arms = [...ring.querySelectorAll('path')].map(e => { const len = e.getTotalLength(); e.setAttribute('pathLength', len); e.style.strokeDasharray = `${len} ${len + 1}`; return { e, len }; }), long = max(...arms.map(a => a.len));
 let born = 0, run = 0, drawn = -1;
 const flow = z => { // z: 0 is empty, 1 is the finished white outline
-  z = clamp(z); if (z === drawn) return; drawn = z;
+  z = clamp(z); if (z === drawn) return; mend(); drawn = z;
   arms.forEach(({ e, len }, i) => { const l = min(len, long * (i < 2 ? ease(0, 0.7, z) : ease(0.2, 1, z))); e.style.strokeDashoffset = len - l; e.style.visibility = l > 0.001 && (i > 1 || z < 1) ? 'inherit' : 'hidden'; });
 };
 
-/* ---------- the outline under the cursor: it stretches like a string, bleeds where it's touched and heals ---------- */
-const read = e => e.getAttribute('d').slice(1).split('L').map(p => p.split(' ').map(Number)), side = [read(arms[0].e), read(arms[1].e)], low = side[0].length - 1;
-const line = [...side[0].slice().reverse(), ...side[1].slice(1)].map(([x, y]) => ({ x, y, a: 0, b: 0, va: 0, vb: 0 })), end = line.length - 1;
-const wound = arms[0].e.cloneNode(); for (const k of ['style', 'pathLength']) wound.removeAttribute(k); wound.style.visibility = 'hidden'; arms[0].e.parentNode.append(wound);
-const sore = { at: 0, tail: 0, wide: 0 }; let calm = true;
-const spot = i => { const n = min(end, max(0, Math.floor(i))), p = line[n], q = line[min(end, n + 1)], f = clamp(i - n); return `${mix(p.x + p.a, q.x + q.a, f).toFixed(3)} ${mix(p.y + p.b, q.y + q.b, f).toFixed(3)}`; };
-const bend = dt => {
-  const hx = hand[0], hy = -hand[1], live = mouse.live * (drawn >= 1 ? 1 : 0); let near = 9, at = 0;
-  line.forEach((p, i) => { const d = Math.hypot(hx - p.x, hy - p.y); if (d < near) { near = d; at = i; } });
-  const close = live * (1 - ease(0.45, 1.05, near)); if (calm && close < 0.004) return;
-  // each point is pulled by the cursor, by its own place and by its neighbours, so a tug travels along the line
-  const n = max(1, Math.ceil(dt * 240)), h = dt / n; let energy = 0;
-  // the nearest point leads and the rest follow less and less, which keeps the bend round
-  const lx = hx - line[at].x, ly = hy - line[at].y, reach = Math.hypot(lx, ly) || 1, tug = min(reach, 0.42 * close) / reach, pull = line.map((_, i) => { const g = tug * Math.exp(-(((i - at) / 13) ** 2)); return [lx * g, ly * g]; });
-  for (let k = 0; k < n; k++) {
-    for (let i = 0; i <= end; i++) { const p = line[i], l = line[max(0, i - 1)], q = line[min(end, i + 1)];
-      p.va += ((pull[i][0] - p.a) * 210 + (l.a + q.a - 2 * p.a) * 2600) * h; p.vb += ((pull[i][1] - p.b) * 210 + (l.b + q.b - 2 * p.b) * 2600) * h; }
-    const drag = Math.exp(-7 * h); for (const p of line) { p.va *= drag; p.vb *= drag; p.a += p.va * h; p.b += p.vb * h; }
-  }
-  for (const p of line) energy = max(energy, abs(p.a) + abs(p.b) + (abs(p.va) + abs(p.vb)) * 0.05);
-  // blood gathers at the touch, smears behind a fast hand and closes up when it leaves
-  if (sore.wide < 0.3 || abs(at - sore.at) > 30) { sore.tail = at; sore.wide = min(sore.wide, 0.3); }
-  if (close > 0.02) sore.at = at; sore.tail = mix(sore.tail, sore.at, 1 - Math.exp(-dt * 5)); sore.wide = mix(sore.wide, close * 9, 1 - Math.exp(-dt * (close > 0.02 ? 9 : 4)));
-  calm = energy < 0.002 && sore.wide < 0.15; if (calm) for (const p of line) p.a = p.b = p.va = p.vb = 0;
-  const all = line.map((_, i) => spot(i)), one = 'M' + all.slice(0, low + 1).reverse().join('L'), two = 'M' + all.slice(low).join('L');
-  arms.forEach(({ e }, i) => e.setAttribute('d', i % 2 ? two : one));
-  const from = max(0, min(sore.at, sore.tail) - sore.wide), to = min(end, max(sore.at, sore.tail) + sore.wide), pts = [spot(from)]; for (let i = Math.floor(from) + 1; i < to; i++) pts.push(all[i]); pts.push(spot(to));
-  wound.setAttribute('d', 'M' + pts.join('L')); wound.style.visibility = sore.wide > 0.15 ? 'inherit' : 'hidden'; wound.style.strokeWidth = 0.5 * min(1, sore.wide / 1.6);
+/* ---------- the outline under the cursor: it parts like liquid, gathers at the cut and flows shut ---------- */
+const read = e => e.getAttribute('d').slice(1).split('L').map(p => p.split(' ').map(Number));
+const line = [...read(arms[0].e).reverse(), ...read(arms[1].e).slice(1)], end = line.length - 1, NS = 'http://www.w3.org/2000/svg';
+const part = (tag, more) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries({ fill: '#f5ebe8', stroke: 'none', ...more })) e.setAttribute(k, v); e.style.visibility = 'hidden'; arms[0].e.parentNode.append(e); return e; };
+const skin = part('path', { fill: 'none', stroke: '#f5ebe8' }), swell = [part('path'), part('path')], bead = [part('circle'), part('circle')];
+const cut = { at: 0, tail: 0, wide: 0, v: 0 }; let shut = true;
+const spot = i => { i = clamp(i, 0, end); const n = min(end - 1, Math.floor(i)), f = i - n, p = line[n], q = line[n + 1]; return [mix(p[0], q[0], f), mix(p[1], q[1], f)]; };
+const join = pts => 'M' + pts.map(p => `${p[0].toFixed(3)} ${p[1].toFixed(3)}`).join('L');
+function mend() { if (shut) return; shut = true; cut.wide = cut.v = 0; for (const e of [skin, ...swell, ...bead]) e.style.visibility = 'hidden'; }
+const open = dt => {
+  const hx = hand[0], hy = -hand[1]; let near = 9, at = 0; line.forEach(([x, y], i) => { const d = Math.hypot(hx - x, hy - y); if (d < near) { near = d; at = i; } });
+  let want = drawn >= 1 ? mouse.live * (1 - ease(0.3, 0.8, near)) * 7.8 : 0; if (shut && want < 0.05) return;
+  // over to another stretch of the line: close here first, then open there
+  if (abs(at - cut.at) > 14 && want > 0) { if (cut.wide < 0.6) cut.at = cut.tail = at; else want = 0; } else if (want > 0) cut.at = mix(cut.at, at, 1 - Math.exp(-dt * 22));
+  cut.tail = mix(cut.tail, cut.at, 1 - Math.exp(-dt * 6));
+  for (let k = 0, n = max(1, Math.ceil(dt * 240)), h = dt / n; k < n; k++) { cut.v += (want - cut.wide) * 190 * h; cut.v *= Math.exp(-15 * h); cut.wide += cut.v * h; if (cut.wide < 0) { cut.wide = 0; cut.v = 0; } }
+  shut = want < 0.05 && cut.wide < 0.05; const from = min(cut.at, cut.tail) - cut.wide, to = max(cut.at, cut.tail) + cut.wide, full = clamp(cut.wide / 7.8, 0, 1.15);
+  const sides = shut ? [] : [[from, -1], [to, 1]], runs = shut ? [line] : [];
+  sides.forEach(([i, way], n) => {
+    const on = way < 0 ? i > 0 : i < end; for (const e of [swell[n], bead[n]]) e.style.visibility = on ? 'inherit' : 'hidden'; if (!on) return;
+    runs.push(way < 0 ? [...line.slice(0, Math.floor(i) + 1), spot(i)] : [spot(i), ...line.slice(Math.ceil(i))]);
+    // what was pushed aside gathers at the end, so the line is a little thicker there
+    const A = [], B = []; for (let k = 0; k <= 11; k++) { const j = i + way * k; if (j < 0 || j > end) break; const p = spot(j), u = spot(j - 0.6), v = spot(j + 0.6), dx = v[0] - u[0], dy = v[1] - u[1], l = Math.hypot(dx, dy) || 1, w = 0.25 + 0.05 * full * Math.exp(-((k / 4.6) ** 2)); A.push([p[0] - dy / l * w, p[1] + dx / l * w]); B.unshift([p[0] + dy / l * w, p[1] - dx / l * w]); }
+    swell[n].setAttribute('d', join([...A, ...B]) + 'Z'); const [x, y] = spot(i); bead[n].setAttribute('cx', x); bead[n].setAttribute('cy', y); bead[n].setAttribute('r', 0.25 + 0.05 * full);
+  });
+  if (shut) for (const e of [...swell, ...bead]) e.style.visibility = 'hidden';
+  skin.setAttribute('d', runs.map(join).join('')); skin.style.visibility = shut ? 'hidden' : 'inherit'; for (const { e } of arms.slice(2)) e.style.visibility = shut ? 'inherit' : 'hidden';
 };
 
 /* ---------- the liquid: one flat colour, so drops join and pull apart ---------- */
@@ -159,7 +158,7 @@ const frame = now => {
   if (!document.hidden && raw < 0.3 && ++seen > 40) { slow = mix(slow, raw, 0.04); if (seen > 130 && slow > 0.021 && ratio > 1) { ratio = max(1, ratio * 0.8); measure(); seen = 0; slow = 0; } }
   // with reduced motion nothing moves by itself; scrolling and the cursor are what stir the liquid
   const y = lenis.animatedScroll; time += still ? min(0.05, abs(y - lastY) / 260 + cur.stirred * dt) : dt; lastY = y;
-  run = born ? (now - born) / 1300 : 0; pose(y, time); touch(dt); bend(dt);
+  run = born ? (now - born) / 1300 : 0; pose(y, time); touch(dt); open(dt);
   if (gl) {
     gl.uniform3fv(at.drops, drops.flat()); gl.uniform3fv(at.body, body); gl.uniform2f(at.mid, view.x * ratio, (H - view.y) * ratio); gl.uniform2fv(at.cur, hand); gl.uniform1f(at.unit, view.s * ratio);
     for (const [k, v] of Object.entries({ turn: view.turn, tip, wob, time, ...cur })) gl.uniform1f(at[k], v); gl.drawArrays(gl.TRIANGLES, 0, 3);
