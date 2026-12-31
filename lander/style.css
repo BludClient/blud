@@ -74,3 +74,7 @@ nav.top{display:flex;gap:clamp(12px,2.4vw,32px)}nav.top a{display:flex;align-ite
 .dump{background:#12080a;border:1px solid #f5ebe826;border-radius:6px;padding:18px 20px;margin:0 0 20px;font-size:14px;line-height:1.75;color:#eadcd8}.dump :is(i,u){font-style:normal;text-decoration:none;color:#96807d}
 .scroll{overflow-x:auto;margin:clamp(48px,6vw,90px) 0}.after table{width:100%;min-width:760px;border-collapse:collapse;font-size:16px;font-variant-numeric:tabular-nums}.after caption{text-align:left;font-size:24px;font-weight:600;letter-spacing:-.03em;padding-bottom:16px}.after :is(th,td){text-align:right;font-weight:500;padding:12px 0 12px 24px;border-bottom:1px solid #f5ebe826}.after :is(th,td):nth-child(-n+2){text-align:left}.after :is(th,td):first-child{padding-left:0}.after th{font-size:14px;color:var(--soft)}
 @media(max-width:860px){.cols,.cols.even{grid-template-columns:minmax(0,1fr)}.dump{font-size:12.5px;padding:14px}}
+
+footer .x{display:inline-flex;align-self:flex-start;align-items:center;gap:10px;text-decoration:none}footer .x:hover{text-decoration:underline;text-underline-offset:4px}.x svg{flex:none}
+.social{display:flex;flex:none}.social a{display:grid;place-items:center;width:44px;height:44px;color:inherit;opacity:.82}.social a:hover{opacity:1}nav.top{margin-left:auto}.social{margin:0 -12px 0 clamp(4px,1.6vw,20px)}
+@media(max-width:460px){header .logo svg{width:28px;height:28px}.social a{width:32px}.social svg{width:18px;height:18px}nav.top{gap:9px}nav.top a{font-size:14px}.social{margin:0 -8px 0 4px}}
